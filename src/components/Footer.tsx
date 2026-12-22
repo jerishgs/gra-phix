@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Logo from './Logo';
-import { services, site } from '@/content/site';
+import { serviceLinks, site } from '@/content/site';
 
 export default function Footer() {
   return (
@@ -22,7 +22,7 @@ export default function Footer() {
         <nav aria-label="Services" className="text-sm">
           <h2 className="mb-4 font-display text-xs uppercase tracking-widest text-white/50">Services</h2>
           <ul className="space-y-3">
-            {services.map((s) => (
+            {serviceLinks.map((s) => (
               <li key={s.slug}><Link href={`/services/${s.slug}`} className="hover:text-accent">{s.title}</Link></li>
             ))}
           </ul>

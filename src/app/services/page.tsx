@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import PageHero from '@/components/PageHero';
 import CtaBand from '@/components/CtaBand';
-import { services } from '@/content/site';
+import { publicServices } from '@/lib/content';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Services',
@@ -10,7 +12,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/services' },
 };
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
+  const services = await publicServices();
   return (
     <>
       <PageHero eyebrow="Services" title="Everything your brand needs to be found and remembered.">

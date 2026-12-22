@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import PageHero from '@/components/PageHero';
-import { posts } from '@/content/site';
+import { publicPosts } from '@/lib/content';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Insights',
@@ -9,8 +11,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/insights' },
 };
 
-export default function InsightsPage() {
-  const [featured, ...rest] = [...posts].sort((a, b) => b.date.localeCompare(a.date));
+export default async function InsightsPage() {
+  const [featured, ...rest] = await publicPosts();
   return (
     <>
       <PageHero eyebrow="Insights" title="Ideas on design, brands and marketing." />

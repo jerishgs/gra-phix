@@ -3,7 +3,10 @@ import Link from 'next/link';
 import Reveal from '@/components/Reveal';
 import CtaBand from '@/components/CtaBand';
 import JsonLd from '@/components/JsonLd';
-import { posts, services, site } from '@/content/site';
+import { site } from '@/content/site';
+import { publicPosts, publicServices } from '@/lib/content';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'GRAPHIX_ | Creative & Digital Marketing Agency',
@@ -26,7 +29,8 @@ const why = [
   { title: 'Collaboration', text: 'Clear communication and shared ownership from the first call.' },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [services, posts] = await Promise.all([publicServices(), publicPosts()]);
   return (
     <>
       <JsonLd

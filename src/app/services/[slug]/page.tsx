@@ -5,17 +5,16 @@ import PageHero from '@/components/PageHero';
 import CtaBand from '@/components/CtaBand';
 import Reveal from '@/components/Reveal';
 import JsonLd from '@/components/JsonLd';
-import { getService, services, site } from '@/content/site';
+import { site } from '@/content/site';
+import { publicService } from '@/lib/content';
 
-export function generateStaticParams() {
-  return services.map((s) => ({ slug: s.slug }));
-}
+export const dynamic = 'force-dynamic';
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const service = getService(slug);
+  const service = await publicService(slug);
   if (!service) return {};
   return {
     title: service.title,
@@ -26,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ServicePage({ params }: Props) {
   const { slug } = await params;
-  const service = getService(slug);
+  const service = await publicService(slug);
   if (!service) notFound();
 
   return (

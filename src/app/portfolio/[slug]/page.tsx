@@ -3,23 +3,22 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import PageHero from '@/components/PageHero';
 import CtaBand from '@/components/CtaBand';
-import { getProject, projects } from '@/content/site';
+import { publicProject, publicProjects } from '@/lib/content';
 
-export function generateStaticParams() {
-  return projects.map((p) => ({ slug: p.slug }));
-}
+export const dynamic = 'force-dynamic';
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const project = getProject((await params).slug);
+  const project = await publicProject((await params).slug);
   if (!project) return {};
   return { title: project.title, description: project.summary, alternates: { canonical: `/portfolio/${project.slug}` } };
 }
 
 export default async function ProjectPage({ params }: Props) {
-  const project = getProject((await params).slug);
+  const project = await publicProject((await params).slug);
   if (!project) notFound();
+  const projects = await publicProjects();
   const related = projects.filter((p) => p.slug !== project.slug && p.category === project.category).slice(0, 3);
   const sections = [
     ['Challenge', project.challenge],

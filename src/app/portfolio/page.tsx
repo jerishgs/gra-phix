@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import PageHero from '@/components/PageHero';
 import CtaBand from '@/components/CtaBand';
-import { projects } from '@/content/site';
+import { PROJECT_CATEGORIES } from '@/content/site';
+import { publicProjects } from '@/lib/content';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Portfolio',
@@ -10,9 +13,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/portfolio' },
 };
 
-const categories = ['Branding', 'Graphic Design', 'Websites', 'Digital Marketing'] as const;
-
-export default function PortfolioPage() {
+export default async function PortfolioPage() {
+  const projects = await publicProjects();
   return (
     <>
       <PageHero eyebrow="Portfolio" title="Selected work.">
@@ -20,7 +22,7 @@ export default function PortfolioPage() {
       </PageHero>
       <section className="mx-auto max-w-7xl px-5 py-24 md:px-8">
         <ul className="mb-12 flex flex-wrap gap-3 text-sm">
-          {categories.map((c) => (
+          {PROJECT_CATEGORIES.map((c) => (
             <li key={c} className="rounded-full border border-black/15 px-4 py-2 text-muted">{c}</li>
           ))}
         </ul>
