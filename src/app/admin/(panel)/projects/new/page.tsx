@@ -1,7 +1,9 @@
+import { requireAdmin } from '@/lib/auth';
 import Link from 'next/link';
 import ProjectForm from '../ProjectForm';
 
-export default function NewProjectPage() {
+export default async function NewProjectPage() {
+  await requireAdmin();
   return (
     <>
       <Link href="/admin/projects" className="text-sm font-semibold">← All projects</Link>

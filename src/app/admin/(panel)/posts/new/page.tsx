@@ -1,7 +1,9 @@
+import { requireAdmin } from '@/lib/auth';
 import Link from 'next/link';
 import PostForm from '../PostForm';
 
-export default function NewPostPage() {
+export default async function NewPostPage() {
+  await requireAdmin();
   return (
     <>
       <Link href="/admin/posts" className="text-sm font-semibold">← All insights</Link>

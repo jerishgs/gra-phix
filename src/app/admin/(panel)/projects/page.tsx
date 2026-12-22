@@ -1,7 +1,9 @@
+import { requireAdmin } from '@/lib/auth';
 import Link from 'next/link';
 import { listProjects } from '@/lib/content';
 
 export default async function ProjectsAdminPage() {
+  await requireAdmin();
   const projects = await listProjects();
   return (
     <>

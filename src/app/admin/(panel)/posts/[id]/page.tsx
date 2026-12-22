@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getPostById } from '@/lib/content';
@@ -6,6 +7,7 @@ import PostForm from '../PostForm';
 import ConfirmDelete from '@/components/admin/ConfirmDelete';
 
 export default async function EditPostPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin();
   const post = await getPostById((await params).id);
   if (!post) notFound();
   return (

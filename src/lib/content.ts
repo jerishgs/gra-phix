@@ -41,7 +41,11 @@ const toEnquiry = (r: Row): Enquiry => ({
 });
 
 const check = <T extends { error: unknown; data: unknown }>(res: T): T['data'] => {
-  if (res.error) throw new Error('Database request failed.');
+  if (res.error) {
+    const e = res.error as { message?: string; code?: string };
+    console.error(`Database request failed: ${e.code ?? ''} ${e.message ?? ''}`.trim());
+    throw new Error('Database request failed.');
+  }
   return res.data;
 };
 

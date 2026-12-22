@@ -1,9 +1,11 @@
+import { requireAdmin } from '@/lib/auth';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ENQUIRY_STATUSES, getEnquiry } from '@/lib/content';
 import EnquiryForm from './EnquiryForm';
 
 export default async function EnquiryPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin();
   const enquiry = await getEnquiry((await params).id);
   if (!enquiry) notFound();
   return (

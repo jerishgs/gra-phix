@@ -1,7 +1,9 @@
+import { requireAdmin } from '@/lib/auth';
 import Link from 'next/link';
 import { adminCounts, recentEnquiries } from '@/lib/content';
 
 export default async function DashboardPage() {
+  await requireAdmin();
   const [counts, recent] = await Promise.all([adminCounts(), recentEnquiries(5)]);
   const stats = [
     { label: 'Published insights', value: counts.publishedPosts },

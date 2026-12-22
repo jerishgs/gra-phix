@@ -11,7 +11,7 @@ export default function LoginForm() {
   const [state, action] = useActionState(loginAction, initial);
   return (
     <form action={action} className="mt-8 space-y-5">
-      <Field label="Email" name="email"><input id="email" name="email" type="email" required autoComplete="username" className={inputClass} /></Field>
+      <Field label="Email" name="email"><input id="email" name="email" type="email" required autoComplete="username" defaultValue={state.email ?? ''} className={inputClass} /></Field>
       <Field label="Password" name="password"><input id="password" name="password" type="password" required autoComplete="current-password" className={inputClass} /></Field>
       {state.message && <p role="alert" className="text-sm text-accent">{state.message}</p>}
       <SubmitButton>Sign in</SubmitButton>

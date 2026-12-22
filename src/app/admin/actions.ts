@@ -8,7 +8,7 @@ import { hashPassword, validatePasswordStrength, verifyPassword } from '@/lib/pa
 import { ENQUIRY_STATUSES } from '@/lib/content';
 import { POST_CATEGORIES, PROJECT_CATEGORIES } from '@/content/site';
 
-export type FormState = { ok: boolean; message: string; errors?: Record<string, string> };
+export type FormState = { ok: boolean; message: string; errors?: Record<string, string>; email?: string };
 
 const str = (fd: FormData, key: string, max: number) => String(fd.get(key) ?? '').trim().slice(0, max);
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -22,9 +22,9 @@ function publishSite() {
 export async function loginAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const email = str(fd, 'email', 254).toLowerCase();
   const password = String(fd.get('password') ?? '').slice(0, 200);
-  if (!email || !password) return { ok: false, message: 'Enter your email and password.' };
+  if (!email || !password) return { ok: false, message: 'Enter your email and password.', email };
   const result = await login(email, password);
-  if (!result.ok) return { ok: false, message: result.message };
+  if (!result.ok) return { ok: false, message: result.message, email };
   redirect('/admin');
 }
 

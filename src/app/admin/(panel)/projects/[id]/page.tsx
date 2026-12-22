@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getProjectById } from '@/lib/content';
@@ -6,6 +7,7 @@ import ProjectForm from '../ProjectForm';
 import ConfirmDelete from '@/components/admin/ConfirmDelete';
 
 export default async function EditProjectPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin();
   const p = await getProjectById((await params).id);
   if (!p) notFound();
   return (

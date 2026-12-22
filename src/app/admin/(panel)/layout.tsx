@@ -1,6 +1,4 @@
 import Link from 'next/link';
-import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth';
 import { logoutAction } from '../actions';
 import Logo from '@/components/Logo';
@@ -15,9 +13,9 @@ const nav = [
 ];
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
+  // Accounts with a temporary password can open this shell, but every page except Account
+  // calls requireAdmin() and redirects them to Account.
   const admin = await requireAdmin({ allowTemporary: true });
-  const path = (await headers()).get('x-pathname') ?? '';
-  if (admin.mustChangePassword && !path.startsWith('/admin/account')) redirect('/admin/account?required=1');
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">

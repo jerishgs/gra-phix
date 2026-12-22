@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth';
 import Link from 'next/link';
 import { ENQUIRY_STATUSES, listEnquiries } from '@/lib/content';
 import { inputClass } from '@/components/admin/Field';
@@ -5,6 +6,7 @@ import { inputClass } from '@/components/admin/Field';
 const label = (s: string) => s.replace('_', ' ');
 
 export default async function EnquiriesPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
+  await requireAdmin();
   const { status = '', q = '' } = await searchParams;
   const rows = await listEnquiries(status, q);
   return (

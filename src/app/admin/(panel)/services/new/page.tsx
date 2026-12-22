@@ -1,7 +1,9 @@
+import { requireAdmin } from '@/lib/auth';
 import Link from 'next/link';
 import ServiceForm from '../ServiceForm';
 
-export default function NewServicePage() {
+export default async function NewServicePage() {
+  await requireAdmin();
   return (
     <>
       <Link href="/admin/services" className="text-sm font-semibold">← All services</Link>

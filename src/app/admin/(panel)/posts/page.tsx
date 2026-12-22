@@ -1,7 +1,9 @@
+import { requireAdmin } from '@/lib/auth';
 import Link from 'next/link';
 import { listPosts } from '@/lib/content';
 
 export default async function PostsAdminPage() {
+  await requireAdmin();
   const posts = await listPosts();
   return (
     <>
