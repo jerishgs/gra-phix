@@ -69,27 +69,5 @@ export async function POST(request: Request) {
     );
   }
 
-  // Optional notification email. A failure here does not lose the enquiry.
-  const apiKey = process.env.EMAIL_PROVIDER_API_KEY;
-  const to = process.env.CONTACT_TO_EMAIL;
-  const from = process.env.CONTACT_FROM_EMAIL;
-  if (apiKey && to && from) {
-    const text = [
-      `Name: ${e.name}`, `Email: ${e.email}`, `Phone: ${e.phone}`, `Company: ${e.company || '-'}`,
-      `Service: ${e.service}`, `Budget: ${e.budget || '-'}`, '', e.message,
-    ].join('\n');
-    try {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from, to, reply_to: e.email, subject: `New enquiry: ${e.service} from ${e.name}`, text }),
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!res.ok) console.error(`Enquiry notification failed: provider responded ${res.status}`);
-    } catch {
-      console.error('Enquiry notification failed: request error');
-    }
-  }
-
-  return NextResponse.json({ ok: true, message: 'Thank you. Your message has been sent and we will be in touch soon.' });
+  return NextResponse.json({ ok: true, message: 'Thank you. Your message has been received and we will be in touch soon.' });
 }

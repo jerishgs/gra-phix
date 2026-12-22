@@ -7,7 +7,7 @@ Public website for GRAPHIX_, a creative and digital marketing agency. Built with
 - `/` home, `/about`, `/services` and one page per service (`/services/graphic-design`, `/services/social-media-management`, `/services/ppc-advertising`, `/services/branding`, `/services/seo`, `/services/website-development`)
 - `/portfolio` and `/portfolio/[slug]`. Lists are empty until projects are added to `src/content/site.ts`.
 - `/insights` and `/insights/[slug]`
-- `/contact` enquiry form (saved to the database)
+- `/contact` enquiry form (saved to the database; no notification email)
 - `/sitemap.xml`, `/robots.txt`, JSON-LD structured data, Open Graph metadata, custom 404
 
 ## Content
@@ -77,11 +77,8 @@ Set these in Vercel for Production and Preview (and in `.env.local` for local wo
 | --- | --- | --- |
 | `SUPABASE_URL` | Yes | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Server-only key that bypasses RLS. Find it in Supabase: Project Settings, API |
-| `EMAIL_PROVIDER_API_KEY` | No | Resend API key, for enquiry notification emails |
-| `CONTACT_TO_EMAIL` | No | Address that receives notifications, e.g. `info@gra-phix.in` |
-| `CONTACT_FROM_EMAIL` | No | Sender on a domain verified in Resend |
 
-Enquiries are always saved to the database first. Without the database settings, the form shows an error and asks the visitor to email directly, so no enquiry is reported as sent when it was not saved.
+Enquiries are recorded in the database only; no notification emails are sent. If the database is unavailable, the form shows an error instead of reporting success, so no enquiry is lost silently.
 
 ## Contact form protections
 
