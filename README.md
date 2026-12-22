@@ -1,105 +1,51 @@
-# GRAPHIX_ — website and content admin
+# GRAPHIX_ website
 
-The public website for GRAPHIX_, a creative and digital marketing agency, plus the
-admin area where the team edits content and reads enquiries. It is one Next.js
-application: the website lives at `/`, the admin at `/admin`.
+Public website for GRAPHIX_, a creative and digital marketing agency. Built with Next.js (App Router), TypeScript and Tailwind CSS.
 
-- **Website:** Next.js 16 (App Router), React 19, Tailwind CSS v4, Sora and Inter fonts,
-  Framer Motion and GSAP animations.
-- **Admin and content:** Payload CMS 3, stored in PostgreSQL (Supabase in production),
-  media stored in Vercel Blob.
-- **Brand:** black `#000000`, red `#F40008`, white `#FFFFFF`. The logo is the supplied
-  SVG, used unaltered.
+## Pages
 
-## What is in the box
+- `/` home, `/about`, `/services` and one page per service (`/services/graphic-design`, `/services/social-media-management`, `/services/ppc-advertising`, `/services/branding`, `/services/seo`, `/services/website-development`)
+- `/portfolio` and `/portfolio/[slug]`. Lists are empty until projects are added to `src/content/site.ts`.
+- `/insights` and `/insights/[slug]`
+- `/contact` enquiry form (server-side validation, honeypot, time-to-submit check, rate limit)
+- `/sitemap.xml`, `/robots.txt`, JSON-LD structured data, Open Graph metadata, custom 404
 
-| Area | What it does |
-| --- | --- |
-| Pages | Home, About, Services (and one page per service), Portfolio (and one page per project), Insights (blog, and one page per article), Contact, Privacy Policy, Terms, 404 |
-| Content admin | Services, Projects, Blog posts, Categories, Team members, Testimonials, Media library, Site settings, Homepage and page text (all editable) |
-| Enquiries | Every valid contact-form submission is saved as a lead with status *New*. Admins can change the status, add internal notes and export to CSV |
-| Access | Only signed-in admins and editors can open the admin. Leads are visible to administrators only. Draft content is never shown on the website |
-| SEO | Page titles and descriptions, Open Graph and Twitter cards, canonical URLs, `sitemap.xml`, `robots.txt`, structured data (JSON-LD) |
-| Spam protection | Hidden honeypot field, minimum time-to-submit check, duplicate check, rate limit (5 submissions per 10 minutes per IP address) |
+## Content
 
-## Quick start (local development)
+All copy lives in `src/content/site.ts`. Edit it and redeploy. Nothing on the site is a fabricated testimonial, rating, address or statistic. Add the WhatsApp number, social links and approved case studies there when you have them.
 
-You need Node.js 20.9 or newer and a PostgreSQL database. The simplest local database
-is a PostgreSQL server on your own machine; production uses Supabase (see `DEPLOYMENT.md`).
+## Logo
+
+`public/logo/graphix-logo-black.svg` and `graphix-logo-white.svg` are the supplied logo files. Only the canvas (`viewBox`) was cropped to the wordmark; the vector paths are unchanged. `public/favicon.svg` is a crop of the red brand mark on black.
+
+## Setup
+
+Requires Node.js 20.9 or newer.
 
 ```bash
 npm install
-cp .env.example .env          # then edit .env: DATABASE_URL and PAYLOAD_SECRET at minimum
-npm run migrate               # creates the database tables
-npm run seed                  # optional: adds demo content marked [Demo]
-npm run dev                   # http://localhost:3000
+npm run dev        # http://localhost:3000
+npm run typecheck
+npm run build
 ```
 
-Open `http://localhost:3000/admin` and create the first administrator account. The first
-account created through the admin is automatically an administrator; after that, only
-administrators can create accounts or change roles.
+## Contact form delivery
 
-## Commands
+Enquiries are sent by email through [Resend](https://resend.com) when these environment variables are set (in Vercel, or in a local `.env.local`, never committed):
 
-| Command | Purpose |
+| Variable | Purpose |
 | --- | --- |
-| `npm run dev` | Development server with hot reload |
-| `npm run build` | Production build (run this before deploying) |
-| `npm start` | Run the production build locally |
-| `npm run migrate` | Apply database migrations |
-| `npm run migrate:status` | Show which migrations have run |
-| `npm run migrate:create` | Create a new migration after changing collections |
-| `npm run seed` | Load the demo content (safe to run more than once) |
-| `npm run generate:types` | Regenerate `src/payload-types.ts` after schema changes |
-| `npm run lint` | Lint the code |
-| `npm run typecheck` | TypeScript check |
-| `npm test` | Unit tests (enquiry validation, rate limiting, rich text helpers) |
-| `npm run favicon` | Regenerate the logo wordmark and app icons from the supplied SVG |
+| `EMAIL_PROVIDER_API_KEY` | Resend API key |
+| `CONTACT_TO_EMAIL` | Address that receives enquiries, e.g. `info@gra-phix.in` |
+| `CONTACT_FROM_EMAIL` | Sender address on a domain verified in Resend |
 
-## Project layout
+If these are missing, the form shows an error asking the visitor to email directly. It never reports success for an enquiry that was not delivered.
 
-```
-src/
-  app/(frontend)/     public pages
-  app/(payload)/      admin and API routes (generated by Payload)
-  app/robots.ts, sitemap.ts
-  collections/        Payload collections (content, media, users, leads)
-  globals/            site settings, homepage, page text
-  components/         website and admin components
-  lib/                CMS queries, SEO, validation, rate limiting, CSV
-  seed/               demo content loader
-  migrations/         database migrations
-public/logo/          the supplied logo (graphix-logo.svg) and the wordmark used on the site
-scripts/              build helpers for the Payload command line and seeding
-```
+**Not included yet:** enquiries are not stored in a database, and there is no admin dashboard or content editor. The brief asks for both. They need a database (for example Neon Postgres) and an authentication decision before they can be built.
 
-## Making changes as an editor
+## Deployment (Vercel)
 
-1. Sign in at `/admin`.
-2. Edit content in the sidebar. Changes stay as **Draft** until you set the status to
-   **Published**. Drafts are visible only in the admin.
-3. Keep alt text on every image; it is required.
-4. For legal pages, edit **Site settings → Privacy policy / Terms**. Do not publish
-   placeholder legal text.
-
-Do not invent client names, results, testimonials, addresses or staff biographies. Unpublished
-or placeholder items should stay in draft until the real content is available.
-
-## Known limitations
-
-- **No email notifications yet.** New enquiries are saved in the admin but nobody is
-  emailed. Password-reset emails are also not sent until an email provider is configured
-  (see `DEPLOYMENT.md`).
-- **Rate limiting is per server instance.** It is kept in memory, so on serverless hosting
-  it is a basic protection rather than a strict global limit. The honeypot, timing check
-  and duplicate check still apply everywhere.
-- **Demo content.** `npm run seed` adds items named `[Demo]` and two demo testimonials in draft.
-  Delete or replace them before launch.
-
-## Documentation
-
-- `DEPLOYMENT.md` — step by step: Supabase, Vercel Blob, GitHub, Vercel, environment
-  variables, first launch and troubleshooting.
-- `TESTING_REPORT.md` — what was tested, how, and what could not be tested in the
-  build environment.
-- `.env.example` — every environment variable, marked public or private.
+1. Import the GitHub repository into Vercel as a Next.js project.
+2. Add the environment variables above for Production and Preview.
+3. Add `gra-phix.in` as the production domain in Vercel and point DNS to Vercel.
+4. Redeploy. The sitemap is at `https://gra-phix.in/sitemap.xml`.
