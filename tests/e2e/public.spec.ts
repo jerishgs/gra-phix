@@ -1,11 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { db, watch } from './helpers';
+import { WIDTHS, db, watch } from './helpers';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const SERVICES = ['graphic-design', 'social-media-management', 'ppc-advertising', 'branding', 'seo', 'website-development'];
 const ROUTES = ['/', '/about', '/services', ...SERVICES.map((s) => `/services/${s}`), '/portfolio', '/insights', '/contact'];
-const WIDTHS = [320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280, 1366, 1440, 1600, 1920];
 
 test('every page has its own title, description and address, one main heading and no errors', async ({ page }) => {
   const errors = watch(page);

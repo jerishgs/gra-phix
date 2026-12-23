@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { EMAIL, PASSWORD, TEMPORARY, createAdmin, db, signIn, watch } from './helpers';
+import { EMAIL, PASSWORD, TEMPORARY, WIDTHS, createAdmin, db, openEditor, publishButton, signIn, watch } from './helpers';
 
 const ADMIN_PAGES = ['/admin', '/admin/enquiries', '/admin/pages', '/admin/services', '/admin/projects', '/admin/posts', '/admin/media', '/admin/settings', '/admin/account', '/admin/content/page/home', '/admin/content/global/header'];
 
@@ -66,4 +66,35 @@ test('enquiries can be found, opened and updated', async ({ page }) => {
   expect(after).toEqual({ status: 'contacted', internal_notes: 'Called back.' });
   await page.goto('/admin/enquiries?q=priya&status=new');
   await expect(page.getByRole('link', { name: 'Priya Test' })).toHaveCount(0);
+});
+
+test('the admin fits every screen from 320 to 1920 pixels', async ({ page }) => {
+  // The page itself, and every area in it that scrolls on its own. Tables may scroll sideways.
+  const tooWide = () => page.evaluate(() => [document.documentElement, ...document.querySelectorAll('body *')]
+    .filter((e) => e.scrollWidth > e.clientWidth && (e === document.documentElement || /auto|scroll/.test(getComputedStyle(e).overflowX)) && !e.querySelector(':scope > table'))
+    .map((e) => `${e.tagName} ${e.className}`.slice(0, 80)));
+  for (const path of ADMIN_PAGES) {
+    await page.goto(path);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await tooWide(), `${path} at ${width}`).toEqual([]);
+    }
+  }
+  await openEditor(page, 'page/home');
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(publishButton(page), `Publish at ${width}`).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('on a phone the whole admin menu is one tap away', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/admin');
+  const menu = page.getByRole('navigation', { name: 'Admin' });
+  await expect(menu).toBeHidden();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(menu.getByRole('button', { name: 'Log out' })).toBeInViewport({ ratio: 1 });
+  await menu.getByRole('link', { name: 'Media' }).click();
+  await expect(page.getByRole('heading', { name: 'Media' })).toBeVisible();
+  await expect(menu).toBeHidden();
 });

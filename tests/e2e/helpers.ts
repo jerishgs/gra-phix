@@ -20,6 +20,9 @@ export async function signIn(page: Page, email: string, password: string) {
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
+// Every screen width the site and the admin have to fit.
+export const WIDTHS = [320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280, 1366, 1440, 1600, 1920];
+
 /* ---------- editor ---------- */
 export const publishButton = (page: Page) => page.getByRole('button', { name: 'Publish', exact: true });
 export const state = (page: Page) => page.locator('header p[role="status"]');
