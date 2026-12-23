@@ -1,6 +1,6 @@
 # GRAPHIX_ redesign: audit and implementation plan
 
-Status: phases A, B and C are done on the branch `redesign/v2`. Phase D is next. The live website and its database have not been changed.
+Status: phases A, B and C are done on the branch `redesign/v2`. Phase D is in progress. The live website has only had a fix for `robots.txt`; its database has not been changed.
 
 ## 1. Audit of the site before the redesign
 
@@ -53,7 +53,7 @@ Still open:
 | A | Audit (this document) | Approved | Done |
 | B | Design system: type scale (Manrope), spacing, colour tokens, motion rules, reduced-motion support, 100svh section rule | Style guide page renders at all breakpoints | Done |
 | C | Page-block CMS: storage for pages, blocks, media, stats, clients, settings; admin editor for block order, fields, visibility, draft and publish; live preview at desktop, tablet and mobile widths | Edits in the dashboard appear on the preview | Done |
-| D | Homepage built from blocks; header with mega-menu; full-screen mobile menu; preloader tied to real load state | Homepage passes Lighthouse and the responsive matrix | Next |
+| D | Homepage built from blocks; header with mega-menu; full-screen mobile menu; preloader tied to real load state | Homepage passes Lighthouse and the responsive matrix | In progress |
 | E | Inner pages: About, Services and six service pages, Portfolio and project details, Insights and articles, Contact, Privacy, Terms | All routes return 200 with unique metadata |  |
 | F | Performance: remove unused code, optimise images and fonts, server components by default, client components only where interactive | Lighthouse performance target on the homepage and services page |  |
 | G | Testing: Playwright end-to-end suite for every route, CTA, form, admin CRUD, draft/publish, SEO files; responsive matrix (320 to 1920 px); console and hydration errors checked | Suite green | Test suite started in phase C |
