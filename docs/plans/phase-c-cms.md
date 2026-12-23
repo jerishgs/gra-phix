@@ -41,9 +41,12 @@ Status: done on 23 December 2026, on the branch `redesign/v2`.
 
 - The contact form's limit of 5 messages in 10 minutes is counted per server instance.
 - Anyone who knows an administrator's email can lock that account for 15 minutes with wrong passwords, and the message confirms that the account exists.
+- Several wrong passwords sent at the same moment can count as fewer than they are.
 - A file stays in Storage, unlisted, if the browser is closed in the middle of an upload.
 - The check for files in use reads at most 1,000 rows of each table.
 - A button inside a section can point to an unpublished page. The editor warns about it; menus and the footer leave such links out.
 - Hiding the first section on phones leaves phones without a visible main heading.
 - The dashboard counts scheduled articles as published.
+- After a service is renamed in a draft, the editor of its page still shows the live name at the top.
+- Clearing the small label for service links also removes those links where services are shown as panels.
 - Heading links are unique within one text only. This matters once articles have a table of contents (phase E).
