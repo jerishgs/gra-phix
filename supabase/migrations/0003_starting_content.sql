@@ -345,7 +345,7 @@ select key, content::jsonb, content::jsonb, now() from (values
    "type": "cta",
    "enabled": true,
    "data": {
-    "title": "Let's create something meaningful."
+    "title": "Let’s create something meaningful."
    },
    "settings": {
     "background": "red"
@@ -456,7 +456,7 @@ select key, content::jsonb, content::jsonb, now() from (values
    "type": "cta",
    "enabled": true,
    "data": {
-    "title": "Let's discuss your next project."
+    "title": "Let’s discuss your next project."
    },
    "settings": {
     "background": "red"
@@ -539,7 +539,7 @@ select key, content::jsonb, content::jsonb, now() from (values
    "type": "hero",
    "enabled": true,
    "data": {
-    "title": "Let's build something worth remembering.",
+    "title": "Let’s build something worth remembering.",
     "text": "Tell us about your project, your business and what you want to achieve."
    },
    "settings": {
@@ -736,7 +736,7 @@ select key, content::jsonb, content::jsonb, now() from (values
  "items": []
 }$json$),
 ('global/cta', $json${
- "title": "Have an idea? Let's make it happen.",
+ "title": "Have an idea? Let’s make it happen.",
  "text": "Tell us what you want to build. We will help you turn it into something meaningful.",
  "link": {
   "label": "Start a Project",
