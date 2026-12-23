@@ -1,8 +1,10 @@
 # GRAPHIX_ redesign: audit and implementation plan
 
-Status: audit and plan only. No production code has changed.
+Status: phases A, B and C are done on the branch `redesign/v2`. Phase D is next. The live website and its database have not been changed.
 
-## 1. Audit of the current site
+## 1. Audit of the site before the redesign
+
+As found on 22 December 2026. Phase C has since closed the gaps in editing, media, drafts and preview.
 
 **Stack:** Next.js 16 (App Router), React 19, Tailwind v4, Supabase (service-role key on the server). About 2,300 lines of TypeScript and TSX.
 
@@ -32,27 +34,30 @@ Status: audit and plan only. No production code has changed.
 
 **Environment gaps:** Vercel has variables only for Production. Preview deployments have no database connection. All current data is in the production database.
 
-## 2. Key decisions (need your answer)
+## 2. Decisions
 
-1. **Branch and preview.** Build on `redesign/v2`, push it, and test on a Vercel preview. Production is updated only after a verified review. Recommendation: a separate Supabase project for staging, so test edits never reach production content.
-2. **CMS model.** Recommendation: a typed, page-block model. Each page is an ordered list of blocks (hero, statement, split, stats, services, clients, CTA and so on). Each block type has a fixed set of editable fields and no free-form HTML. This meets the brief's "no arbitrary CSS" rule and keeps the code small.
-3. **Media.** Recommendation: Supabase Storage with a public bucket for approved images and videos. Alt text stored per image. This needs storage enabled on the project.
-4. **Visuals.** The brief asks for 3D and WebGL. Recommendation: SVG and CSS animation, which the brief also prefers for performance. A WebGL hero can be added later as an option.
-5. **Newsletter.** No provider is configured. Options: Mailchimp, Brevo, or a database-only signup list. The form stays hidden until one is chosen.
-6. **Content you must supply:** real team or studio imagery, verified statistics (or leave them off), client logos with approval to display, the phone number, social profiles, and the Privacy Policy and Terms text. I will not invent any of these.
+1. **Branch and testing.** All work is on `redesign/v2`. A separate Supabase project for staging was recommended, but the free plan allows two projects and both are in use. Tests therefore run against a local Supabase database (see "Tests" in `README.md`). Vercel's preview deployments have no database, so they cannot show the new pages yet.
+2. **Content model.** Each page is an ordered list of sections. Every section type has a fixed set of fields, with no free-form HTML or CSS. Details are in `docs/plans/phase-c-cms.md`.
+3. **Media.** Supabase Storage with a public bucket, and alt text for each image.
+4. **Visuals.** SVG and CSS animation, which the brief also prefers for performance. A WebGL hero can be added later as an option.
+
+Still open:
+
+- **Newsletter.** No provider is chosen. Options: Mailchimp, Brevo, or a sign-up list in the database.
+- **Content to supply:** real team or studio imagery, verified statistics (or leave them off), client logos with approval to show them, the phone and WhatsApp numbers, social profiles, and the Privacy Policy and Terms text. None of this is invented; the sections stay hidden until it is entered.
 
 ## 3. Phases
 
-| Phase | Scope | Exit check |
-|---|---|---|
-| A | Audit (this document) | Approved |
-| B | Design system: type scale (Manrope), spacing, colour tokens, motion rules, reduced-motion support, 100svh section rule | Style guide page renders at all breakpoints |
-| C | Page-block CMS: tables for pages, blocks, media, stats, clients, settings; admin editor for block order, fields, visibility, draft and publish; live preview at desktop, tablet and mobile widths | Edits in the dashboard appear on the preview |
-| D | Homepage built from blocks; header with mega-menu; full-screen mobile menu; preloader tied to real load state | Homepage passes Lighthouse and the responsive matrix |
-| E | Inner pages: About, Services and six service pages, Portfolio and project details, Insights and articles, Contact, Privacy, Terms | All routes return 200 with unique metadata |
-| F | Performance: remove unused code, optimise images and fonts, server components by default, client components only where interactive | Lighthouse performance target on the homepage and services page |
-| G | Testing: Playwright end-to-end suite for every route, CTA, form, admin CRUD, draft/publish, SEO files; responsive matrix (320 to 1920 px); console and hydration errors checked | Suite green on the preview deployment |
-| H | Production release with rollback plan (previous deployment kept, database changes additive, backup of content taken first) | Verified on gra-phix.in |
+| Phase | Scope | Exit check | Status |
+|---|---|---|---|
+| A | Audit (this document) | Approved | Done |
+| B | Design system: type scale (Manrope), spacing, colour tokens, motion rules, reduced-motion support, 100svh section rule | Style guide page renders at all breakpoints | Done |
+| C | Page-block CMS: storage for pages, blocks, media, stats, clients, settings; admin editor for block order, fields, visibility, draft and publish; live preview at desktop, tablet and mobile widths | Edits in the dashboard appear on the preview | Done |
+| D | Homepage built from blocks; header with mega-menu; full-screen mobile menu; preloader tied to real load state | Homepage passes Lighthouse and the responsive matrix | Next |
+| E | Inner pages: About, Services and six service pages, Portfolio and project details, Insights and articles, Contact, Privacy, Terms | All routes return 200 with unique metadata |  |
+| F | Performance: remove unused code, optimise images and fonts, server components by default, client components only where interactive | Lighthouse performance target on the homepage and services page |  |
+| G | Testing: Playwright end-to-end suite for every route, CTA, form, admin CRUD, draft/publish, SEO files; responsive matrix (320 to 1920 px); console and hydration errors checked | Suite green | Test suite started in phase C |
+| H | Production release with rollback plan (previous deployment kept, database changes additive, backup of content taken first) | Verified on gra-phix.in |  |
 
 ## 4. Rules I will follow
 
@@ -62,6 +67,18 @@ Status: audit and plan only. No production code has changed.
 - Use the existing logo SVGs unaltered.
 - Do not copy the reference site's content, images or code.
 
-## 5. Scope note
+## 5. Carried over to later phases
 
-This is several weeks of work. I suggest delivering phase by phase, with a preview link after each phase so you can review it. Phase C (CMS) is the largest single change and comes before most of the visual work, so the content editing requirement is met from the start.
+- **D:** settings for the mega-menu and the loading animation, built together with those features.
+- **E:** breadcrumbs that visitors can see on service pages (search engines already get them), and a table of contents and share links on articles.
+- **F:** every public page also carries the text of the 404 page in its data. Vercel runs the server code in the US while the database is in Mumbai; moving the code to Mumbai should make uncached pages faster.
+
+## 6. Release (phase H)
+
+1. Save a copy of the live content.
+2. Compare the live services with `supabase/migrations/0003_starting_content.sql`. Nothing that exists is overwritten: names, summaries and articles stay as they are on the live site. The text of the new service pages comes from this file, though, so a change made to a service's introduction or lists since the redesign began has to be copied over.
+3. Run migrations 0002 and 0003 on the live database, before the new code is deployed. The live version was tested against the migrated database and keeps working.
+4. Merge `redesign/v2` into `main`, which deploys it.
+5. Check gra-phix.in.
+
+To go back, roll back to the previous deployment in Vercel. The database stays as it is.

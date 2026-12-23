@@ -1,95 +1,132 @@
 # GRAPHIX_ website
 
-Public website for GRAPHIX_, a creative and digital marketing agency. Built with Next.js (App Router), TypeScript and Tailwind CSS.
+Website and content management for GRAPHIX_, a creative and digital marketing agency. Built with Next.js (App Router), TypeScript, Tailwind CSS and Supabase.
 
 ## Pages
 
-- `/` home, `/about`, `/services` and one page per service (`/services/graphic-design`, `/services/social-media-management`, `/services/ppc-advertising`, `/services/branding`, `/services/seo`, `/services/website-development`)
-- `/portfolio` and `/portfolio/[slug]`. Lists are empty until projects are added to `src/content/site.ts`.
-- `/insights` and `/insights/[slug]`
-- `/contact` enquiry form (saved to the database; no notification email)
-- `/sitemap.xml`, `/robots.txt`, JSON-LD structured data, Open Graph metadata, custom 404
+- `/`, `/about`, `/services`, `/portfolio`, `/insights` and `/contact`
+- One page for each service, project and article: `/services/[slug]`, `/portfolio/[slug]`, `/insights/[slug]`
+- `/privacy-policy` and `/terms-and-conditions`, which stay hidden until their text is published
+- `/robots.txt`, `/sitemap.xml` and a 404 page
 
-## Content
+## Editing the website
 
-Service, insight and project copy is managed in the admin. Site identity (name, contact email, social links, WhatsApp number) is in `src/content/site.ts`. Nothing on the site is a fabricated testimonial, rating, address or statistic.
+Everything a visitor can read or see is edited in the dashboard at `/admin`.
 
-## Logo
+| Menu | What it holds |
+| --- | --- |
+| Pages | The sections of each page: add, reorder, duplicate, hide, delete, and change text, images, links and design |
+| Services, Portfolio, Insights | Service pages, projects and articles |
+| Site settings | Header and menu, footer, contact details, statistics, clients, testimonials, the site-wide call to action, small labels, search and sharing |
+| Media | Images and videos, with their alt text |
+| Enquiries | Messages from the contact form, with a status and internal notes |
 
-`public/logo/graphix-logo-black.svg` and `graphix-logo-white.svg` are the supplied logo files. Only the canvas (`viewBox`) was cropped to the wordmark; the vector paths are unchanged. `public/favicon.svg` is a crop of the red brand mark on black.
+**Drafts.** Changes are saved by themselves and are visible only in the preview next to the form, at desktop, tablet and phone width. **Publish** puts them on the website at once. **Discard changes** goes back to the live version.
+
+**Scheduled articles.** An article with a date in the future appears on that day, within about an hour after midnight in India.
+
+**Web addresses.** When the address of a published service, project or article changes, the old address forwards to the new one.
+
+**Hidden while empty.** Statistics, client logos, testimonials, the phone number, WhatsApp and social profiles start empty and do not show until real values are entered.
+
+**Files.** Images can be JPG, PNG, WebP, AVIF, GIF or SVG up to 15 MB; videos MP4 or WebM up to 50 MB. A file that is still used somewhere cannot be deleted.
+
+**Accounts.** Five wrong passwords lock an account for 15 minutes. Changing a password signs the account out everywhere.
+
+## How it works
+
+- `src/cms` describes every editable thing once: `fields.ts` (kinds of field), `blocks.ts` (section types), `documents.ts` (pages and site settings) and `collections.ts` (services, projects, articles). The dashboard's forms, the checks before publishing and the TypeScript types all come from it.
+- To add a section type, describe its fields in `src/cms/blocks.ts` and give it a component in `src/cms/render/index.tsx`.
+- Drafts and published pages are rows in the `documents` table. Rich text is a small set of Markdown, turned into React elements and never into raw HTML.
+- Public pages are built on the first visit and served from the cache until something is published, or for an hour. If the database is down, pages that are already cached stay online.
+- Files go straight from the browser to Supabase Storage, through a link the server signs.
 
 ## Setup
 
-Requires Node.js 20.9 or newer.
+Requires Node.js 22.18 or newer, and Docker for the local database.
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
-npm run dev                  # http://localhost:3000, admin at /admin
-npm run typecheck
-npm run build
+npx supabase start             # local database with the starting content, on port 54321
+npx supabase status -o env     # shows SECRET_KEY
+cp .env.example .env.local     # then paste SECRET_KEY into it
+npm run dev                    # http://localhost:3000
 ```
 
-Public pages read from the database on each request, so `npm run build` does not need a database connection.
+Create an administrator (below) to sign in at `/admin`. `npx supabase stop` stops the database.
 
-## Database
+Do not use the live database for development. Test edits would appear on the live website.
 
-Content and enquiries are stored in Supabase Postgres (project `graphix-website`, region `ap-south-1`). The schema is in `supabase/migrations/` and was applied with `initial_schema`:
-
-- `admin_users`, `admin_sessions`: administrator accounts and sessions. Passwords are hashed with scrypt.
-- `services`, `posts`, `projects`: site content. Only published rows are readable publicly.
-- `enquiries`: contact form submissions with status and internal notes.
-- `admin_activity_logs`: audit trail of admin actions.
-
-Row-level security is on for every table. Public visitors can read published services, posts and projects only. All other access goes through the server, using the service-role key.
-
-## Admin
-
-The admin is at `/admin` (same domain as the website). It is not indexed (`noindex` header).
-
-- **Sign in** with email and password. Five failed attempts lock the account for 15 minutes.
-- **Dashboard:** counts and recent enquiries.
-- **Enquiries:** search and filter; change status (new, contacted, in progress, completed, archived); internal notes.
-- **Services, Portfolio, Insights:** create, edit, publish or unpublish, and delete. Changes appear on the site immediately.
-- **Account:** change password. Changing it signs out every session.
-
-Insight bodies and project sections are plain text (paragraphs separated by blank lines; service sections use a heading line followed by item lines). Rich-text editing and media uploads are not built yet.
-
-### Creating the first administrator
-
-The password is never stored in the repository. Run this once, with values from your environment:
+## Tests
 
 ```bash
-ADMIN_EMAIL=info@gra-phix.in \
-ADMIN_TEMP_PASSWORD='choose-a-temporary-password' \
-SUPABASE_URL=https://eunvczcffwmczvbzctlv.supabase.co \
+npm run typecheck
+npm test                          # field checks, Markdown and starting content
+npx playwright install chromium   # once, the browser for the next command
+npx supabase db reset             # the browser tests expect a fresh database
+npm run test:e2e                  # builds the site and tests it in a browser
+```
+
+The browser tests create, change and delete content. They refuse to run unless `SUPABASE_URL` points to this computer.
+
+## Administrators
+
+Run this once for each administrator, with the values of the database the account is for:
+
+```bash
+ADMIN_EMAIL=name@example.com \
+ADMIN_TEMP_PASSWORD='at-least-12-characters' \
+SUPABASE_URL=... \
 SUPABASE_SERVICE_ROLE_KEY=... \
 npm run admin:create
 ```
 
-The account is flagged so that the admin must choose a new password at first sign-in. Share the temporary password through a secure channel, not in email or chat.
+The account has to choose a new password at the first sign-in. Share the temporary password through a secure channel, not in email or chat. Running the command again for the same email resets that password, which also helps when it is forgotten.
+
+## Database
+
+Supabase Postgres, project `graphix-website`, region `ap-south-1`. The files in `supabase/migrations/` are run once each, in order.
+
+| Table | Purpose |
+| --- | --- |
+| `documents` | Drafts of everything, and the published pages and site settings |
+| `services`, `projects`, `posts` | Published details of services, projects and articles |
+| `media` | Files in the `media` storage bucket, with alt text |
+| `redirects` | Old web addresses |
+| `enquiries` | Contact form messages, with status and notes |
+| `admin_users`, `admin_sessions`, `admin_activity_logs` | Accounts (passwords hashed with scrypt), sessions and a log of changes |
+
+Row-level security is on for every table. With the public key, only published services, projects and articles can be read. Everything else goes through the server.
 
 ## Environment variables
 
-Set these in Vercel for Production and Preview (and in `.env.local` for local work). Never commit real values.
+Set these in Vercel. Never commit real values.
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `SUPABASE_URL` | Yes | Supabase project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Server-only key that bypasses RLS. Find it in Supabase: Project Settings, API |
+| Variable | Purpose |
+| --- | --- |
+| `SUPABASE_URL` | Address of the Supabase project |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key that bypasses row-level security. In Supabase: Project Settings, API |
 
-Enquiries are recorded in the database only; no notification emails are sent. If the database is unavailable, the form shows an error instead of reporting success, so no enquiry is lost silently.
+The build does not need them. The running site does.
 
-## Contact form protections
+## Contact form
 
-Honeypot field, a minimum time-to-submit check, server-side validation, and a best-effort per-IP rate limit (5 per 10 minutes per serverless instance).
+Messages are saved in the database; no email is sent. If a message cannot be saved, the visitor sees an error instead of a confirmation. Against spam there is a hidden field, a minimum time before sending, checks on the server, and a limit of 5 messages in 10 minutes per address. The limit is counted per server instance, so it slows a flood but does not stop one.
 
-## Deployment (Vercel)
+## Deployment
 
-1. Import the GitHub repository into Vercel as a Next.js project.
-2. Add the environment variables above for Production and Preview.
-3. Create the first administrator with `npm run admin:create` (see above).
-4. Add `gra-phix.in` as the production domain in Vercel and point DNS to Vercel.
-5. Redeploy. The sitemap is at `https://gra-phix.in/sitemap.xml`.
+Vercel deploys every push to `main` to https://gra-phix.in. Other branches get a preview address, which needs its own database before it can show any content.
 
-**Not yet built:** rich-text editor, media library and image uploads, testimonials, the navigation and SEO settings screens, CSV export of enquiries, and automated tests.
+When a version comes with new migration files:
+
+1. Run the new files on the live database first. They only add things, so the version that is live keeps working.
+2. Deploy the new code.
+3. To go back, roll back to the previous deployment in Vercel. Leave the database as it is.
+
+## Logo
+
+`public/logo/graphix-logo-black.svg` and `graphix-logo-white.svg` are the supplied files. Only the canvas (`viewBox`) was cropped to the wordmark; the shapes are unchanged. `public/favicon.svg` is a crop of the red brand mark on black. Other versions can be uploaded under Site settings, Header and navigation.
+
+## Not built yet
+
+The phases still to come are in `docs/REDESIGN_PLAN.md`. Email notifications for enquiries, CSV export of enquiries and a newsletter sign-up are not built either.

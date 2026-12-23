@@ -1,5 +1,11 @@
 import { defineConfig } from '@playwright/test';
 
+try {
+  process.loadEnvFile('.env.local');
+} catch {
+  // no such file: the variables are set another way
+}
+
 // These tests create, change and delete content, so they refuse to run against a hosted database.
 if (!/^http:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(process.env.SUPABASE_URL ?? '')) {
   throw new Error('SUPABASE_URL must point to a local test database. See "Tests" in README.md.');
