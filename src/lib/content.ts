@@ -1,130 +1,90 @@
 import 'server-only';
-import { db } from './db';
+import { cache } from 'react';
+import { COLLECTIONS, type CollectionName, type Post, type RecordOf } from '@/cms/collections';
+import { clean, type Fields } from '@/cms/fields';
+import { check, db, many, one } from './db';
 
-export type Section = { heading: string; items: string[] };
+type Row = Record<string, unknown>;
 
-export type Service = {
-  id: string; slug: string; title: string; summary: string; intro: string; sections: Section[]; published: boolean; sortOrder: number;
-};
-export type Post = {
-  id: string; slug: string; title: string; category: string; excerpt: string; body: string; published: boolean; publishedAt: string | null;
-};
-export type Project = {
-  id: string; slug: string; title: string; category: string; client: string; projectDate: string | null; summary: string;
-  challenge: string; strategy: string; execution: string; outcome: string; featured: boolean; published: boolean;
-};
-export type Enquiry = {
-  id: string; name: string; email: string; phone: string; company: string; service: string; budget: string; message: string;
-  status: string; internalNotes: string; createdAt: string;
+export const toRecord = <C extends CollectionName>(collection: C, row: Row): RecordOf<C> =>
+  ({ ...clean(COLLECTIONS[collection].fields as Fields, row), id: row.id, published: row.published === true, updated_at: row.updated_at }) as RecordOf<C>;
+
+// Today in India, where the agency works: decides whether a dated article may be shown yet.
+export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+
+const isPublic = (r: { published: boolean; published_at?: string }) => r.published && (r.published_at === undefined || (r.published_at !== '' && r.published_at <= today()));
+
+// Unpublished changes, laid over the live record for the admin preview. The address stays the
+// live one, because that is where the preview finds the record.
+const draftsOf = cache(async (collection: CollectionName): Promise<Map<string, Row>> => {
+  const rows = many<{ key: string; draft: Row }>(await db().from('documents').select('key, draft').like('key', `${collection}/%`).eq('has_changes', true));
+  return new Map(rows.map((r) => [r.key.split('/')[1], r.draft]));
+});
+
+const withDraft = async (collection: CollectionName, rows: Row[]): Promise<Row[]> => {
+  const drafts = await draftsOf(collection);
+  return rows.map((row) => ({ ...row, ...drafts.get(row.id as string), slug: row.slug }));
 };
 
+/* ---------- website and preview ----------
+   The service-role key bypasses row-level security, so "published only" is enforced here. */
+const ORDER: { [C in CollectionName]: (a: RecordOf<C>, b: RecordOf<C>) => number } = {
+  services: (a, b) => a.sort_order - b.sort_order || a.title.localeCompare(b.title),
+  projects: (a, b) => Number(b.featured) - Number(a.featured) || b.project_date.localeCompare(a.project_date) || a.title.localeCompare(b.title),
+  posts: (a, b) => b.published_at.localeCompare(a.published_at) || a.title.localeCompare(b.title),
+};
+
+// Lists leave out the article text: it can be long, and no list shows it.
+export type PostSummary = Omit<Post, 'body'>;
+type Listed<C extends CollectionName> = C extends 'posts' ? PostSummary : RecordOf<C>;
+
+export const listed = cache(async <C extends CollectionName>(collection: C, draft: boolean): Promise<Listed<C>[]> => {
+  const columns = ['id', 'published', 'updated_at', ...Object.keys(COLLECTIONS[collection].fields).filter((f) => f !== 'body')].join(', ');
+  const live = many<Row>(await db().from(collection).select(columns).eq('published', true));
+  const rows = draft ? await withDraft(collection, live) : live;
+  return rows.map((r) => toRecord(collection, r)).filter(isPublic).sort(ORDER[collection]) as Listed<C>[];
+});
+
+// One record by its address. Visitors only get published ones; the admin preview gets any.
+export const findRecord = cache(async <C extends CollectionName>(collection: C, slug: string, draft: boolean): Promise<RecordOf<C> | null> => {
+  const row = one<Row>(await db().from(collection).select('*').eq('slug', slug).maybeSingle());
+  if (!row) return null;
+  if (draft) return toRecord(collection, (await withDraft(collection, [row]))[0]);
+  const record = toRecord(collection, row);
+  return isPublic(record) ? record : null;
+});
+
+export async function findRedirect(path: string): Promise<string | null> {
+  return one<{ to_path: string }>(await db().from('redirects').select('to_path').eq('from_path', path).maybeSingle())?.to_path ?? null;
+}
+
+/* ---------- enquiries ---------- */
 export const ENQUIRY_STATUSES = ['new', 'contacted', 'in_progress', 'completed', 'archived'] as const;
 
-/* ---------- mapping (snake_case rows -> camelCase) ---------- */
-type Row = Record<string, any>;
-const toService = (r: Row): Service => ({
-  id: r.id, slug: r.slug, title: r.title, summary: r.summary, intro: r.intro,
-  sections: (r.sections ?? []) as Section[], published: r.published, sortOrder: r.sort_order,
-});
-const toPost = (r: Row): Post => ({
-  id: r.id, slug: r.slug, title: r.title, category: r.category, excerpt: r.excerpt, body: r.body,
-  published: r.published, publishedAt: r.published_at,
-});
-const toProject = (r: Row): Project => ({
-  id: r.id, slug: r.slug, title: r.title, category: r.category, client: r.client, projectDate: r.project_date,
-  summary: r.summary, challenge: r.challenge, strategy: r.strategy, execution: r.execution, outcome: r.outcome,
-  featured: r.featured, published: r.published,
-});
-const toEnquiry = (r: Row): Enquiry => ({
-  id: r.id, name: r.name, email: r.email, phone: r.phone, company: r.company, service: r.service, budget: r.budget,
-  message: r.message, status: r.status, internalNotes: r.internal_notes, createdAt: r.created_at,
-});
-
-const check = <T extends { error: unknown; data: unknown }>(res: T): T['data'] => {
-  if (res.error) {
-    const e = res.error as { message?: string; code?: string };
-    console.error(`Database request failed: ${e.code ?? ''} ${e.message ?? ''}`.trim());
-    throw new Error('Database request failed.');
-  }
-  return res.data;
+export type Enquiry = {
+  id: string; name: string; email: string; phone: string; company: string; website: string; service: string; budget: string; message: string;
+  status: string; internal_notes: string; created_at: string;
 };
 
-/* ---------- public reads (published only; RLS enforces it too) ---------- */
-export async function publicServices(): Promise<Service[]> {
-  const rows = check(await db().from('services').select('*').eq('published', true).order('sort_order')) as Row[];
-  return rows.map(toService);
-}
-export async function publicService(slug: string): Promise<Service | null> {
-  const row = check(await db().from('services').select('*').eq('slug', slug).eq('published', true).maybeSingle()) as Row | null;
-  return row ? toService(row) : null;
-}
-export async function publicPosts(): Promise<Post[]> {
-  const rows = check(await db().from('posts').select('*').eq('published', true).order('published_at', { ascending: false })) as Row[];
-  return rows.map(toPost);
-}
-export async function publicPost(slug: string): Promise<Post | null> {
-  const row = check(await db().from('posts').select('*').eq('slug', slug).eq('published', true).maybeSingle()) as Row | null;
-  return row ? toPost(row) : null;
-}
-export async function publicProjects(): Promise<Project[]> {
-  const rows = check(await db().from('projects').select('*').eq('published', true).order('project_date', { ascending: false })) as Row[];
-  return rows.map(toProject);
-}
-export async function publicProject(slug: string): Promise<Project | null> {
-  const row = check(await db().from('projects').select('*').eq('slug', slug).eq('published', true).maybeSingle()) as Row | null;
-  return row ? toProject(row) : null;
+// The server's own clock is not in India, so the time zone is stated.
+export const received = (at: string) => new Date(at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
+
+export async function listEnquiries({ status, search, limit = 200 }: { status?: string; search?: string; limit?: number } = {}): Promise<Enquiry[]> {
+  let q = db().from('enquiries').select('*').order('created_at', { ascending: false }).limit(limit);
+  if (status && (ENQUIRY_STATUSES as readonly string[]).includes(status)) q = q.eq('status', status);
+  const s = (search ?? '').replace(/[%_,()"\\]/g, ' ').trim().slice(0, 100);
+  if (s) q = q.or(`name.ilike.%${s}%,email.ilike.%${s}%,company.ilike.%${s}%,phone.ilike.%${s}%`);
+  return many<Enquiry>(await q);
 }
 
-/* ---------- admin reads and writes ---------- */
-export async function adminCounts() {
-  const count = async (table: string, filter?: (q: any) => any) => {
-    let q = db().from(table).select('*', { count: 'exact', head: true });
-    if (filter) q = filter(q);
-    const { count: n } = await q;
-    return n ?? 0;
-  };
-  return {
-    publishedPosts: await count('posts', (q) => q.eq('published', true)),
-    publishedProjects: await count('projects', (q) => q.eq('published', true)),
-    newEnquiries: await count('enquiries', (q) => q.eq('status', 'new')),
-    totalEnquiries: await count('enquiries'),
-  };
-}
-export async function recentEnquiries(limit = 5): Promise<Enquiry[]> {
-  const rows = check(await db().from('enquiries').select('*').order('created_at', { ascending: false }).limit(limit)) as Row[];
-  return rows.map(toEnquiry);
-}
-export async function listEnquiries(status?: string, search?: string): Promise<Enquiry[]> {
-  let q = db().from('enquiries').select('*').order('created_at', { ascending: false }).limit(200);
-  if (status && (ENQUIRY_STATUSES as readonly string[]).includes(status)) q = q.eq('status', status);
-  if (search) {
-    const s = search.replace(/[%_,()]/g, ' ').trim().slice(0, 100);
-    if (s) q = q.or(`name.ilike.%${s}%,email.ilike.%${s}%,company.ilike.%${s}%,phone.ilike.%${s}%`);
-  }
-  return (check(await q) as Row[]).map(toEnquiry);
-}
 export async function getEnquiry(id: string): Promise<Enquiry | null> {
-  const row = check(await db().from('enquiries').select('*').eq('id', id).maybeSingle()) as Row | null;
-  return row ? toEnquiry(row) : null;
+  return one<Enquiry>(await db().from('enquiries').select('*').eq('id', id).maybeSingle());
 }
-export async function listServices(): Promise<Service[]> {
-  return (check(await db().from('services').select('*').order('sort_order')) as Row[]).map(toService);
-}
-export async function getServiceById(id: string): Promise<Service | null> {
-  const row = check(await db().from('services').select('*').eq('id', id).maybeSingle()) as Row | null;
-  return row ? toService(row) : null;
-}
-export async function listPosts(): Promise<Post[]> {
-  return (check(await db().from('posts').select('*').order('updated_at', { ascending: false })) as Row[]).map(toPost);
-}
-export async function getPostById(id: string): Promise<Post | null> {
-  const row = check(await db().from('posts').select('*').eq('id', id).maybeSingle()) as Row | null;
-  return row ? toPost(row) : null;
-}
-export async function listProjects(): Promise<Project[]> {
-  return (check(await db().from('projects').select('*').order('updated_at', { ascending: false })) as Row[]).map(toProject);
-}
-export async function getProjectById(id: string): Promise<Project | null> {
-  const row = check(await db().from('projects').select('*').eq('id', id).maybeSingle()) as Row | null;
-  return row ? toProject(row) : null;
+
+export async function countRows(table: string, column?: string, value?: string | boolean): Promise<number> {
+  let q = db().from(table).select('*', { count: 'exact', head: true });
+  if (column) q = q.eq(column, value);
+  const { count, error } = await q;
+  check({ data: null, error });
+  return count ?? 0;
 }

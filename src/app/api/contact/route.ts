@@ -30,20 +30,19 @@ export async function POST(request: Request) {
 
   let body: Record<string, unknown>;
   try {
-    body = await request.json();
+    body = (await request.json()) ?? {};
   } catch {
     return NextResponse.json({ ok: false, message: 'Invalid request.' }, { status: 400 });
   }
 
-  // Honeypot: real users never fill this hidden field. Pretend success so bots learn nothing.
-  if (typeof body.website === 'string' && body.website.trim() !== '') {
-    return NextResponse.json({ ok: true, message: 'Thank you. We will be in touch.' });
+  // A tab that was open while the site was updated may run an older form.
+  const elapsed = Number(body.elapsed);
+  if (body.elapsed === undefined || !Number.isFinite(elapsed)) {
+    return NextResponse.json({ ok: false, message: 'Please reload the page and try again.' }, { status: 400 });
   }
-
-  // Time-to-submit: forms submitted in under 2 seconds are almost always bots.
-  const startedAt = Number(body.startedAt);
-  if (!Number.isFinite(startedAt) || Date.now() - startedAt < 2000) {
-    return NextResponse.json({ ok: true, message: 'Thank you. We will be in touch.' });
+  // Bots fill the hidden field, or send within two seconds. Pretend success so they learn nothing.
+  if ((typeof body.subject === 'string' && body.subject.trim() !== '') || elapsed < 2000) {
+    return NextResponse.json({ ok: true });
   }
 
   const result = validateEnquiry(body);
@@ -51,13 +50,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: 'Please correct the highlighted fields.', errors: result.errors }, { status: 422 });
   }
 
-  // Save first: an enquiry is never lost, even if email delivery is not configured.
-  const e = result.data;
-  let insertError: unknown = null;
+  let insertError: unknown;
   try {
-    ({ error: insertError } = await db().from('enquiries').insert({
-      name: e.name, email: e.email, phone: e.phone, company: e.company, service: e.service, budget: e.budget, message: e.message,
-    }));
+    ({ error: insertError } = await db().from('enquiries').insert(result.data));
   } catch {
     insertError = true; // configuration missing or database unreachable
   }
@@ -69,5 +64,5 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({ ok: true, message: 'Thank you. Your message has been received and we will be in touch soon.' });
+  return NextResponse.json({ ok: true });
 }

@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
-import { db } from './db';
+import { check, db, one } from './db';
 import { hashPassword, verifyPassword } from './password';
 
 export const SESSION_COOKIE = 'gx_session';
@@ -33,7 +33,7 @@ export async function logAction(userId: string | null, action: string, target = 
 // Returns the outcome without revealing whether the email exists.
 export async function login(email: string, password: string): Promise<{ ok: true } | { ok: false; message: string }> {
   const generic = { ok: false as const, message: 'Email or password is incorrect.' };
-  const { data: user } = await db().from('admin_users').select('*').eq('email', email).maybeSingle();
+  const user = one<{ id: string; password_hash: string; failed_logins: number; locked_until: string | null }>(await db().from('admin_users').select('*').eq('email', email).maybeSingle());
 
   if (!user) {
     // Spend comparable time so unknown emails are not distinguishable by response time.
@@ -55,10 +55,11 @@ export async function login(email: string, password: string): Promise<{ ok: true
     return generic;
   }
 
-  await db().from('admin_users').update({ failed_logins: 0, locked_until: null }).eq('id', user.id);
+  check(await db().from('admin_users').update({ failed_logins: 0, locked_until: null }).eq('id', user.id));
+  check(await db().from('admin_sessions').delete().lt('expires_at', new Date().toISOString()));
   const token = randomBytes(32).toString('base64url');
   const expires = new Date(Date.now() + SESSION_DAYS * 86_400_000);
-  await db().from('admin_sessions').insert({ user_id: user.id, token_hash: sha256(token), expires_at: expires.toISOString() });
+  check(await db().from('admin_sessions').insert({ user_id: user.id, token_hash: sha256(token), expires_at: expires.toISOString() }));
   await setSessionCookie(token, expires);
   await logAction(user.id, 'login');
   return { ok: true };
@@ -76,13 +77,11 @@ export const getAdmin = cache(async (): Promise<Admin | null> => {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token || token.length > 200) return null;
-  const { data: session } = await db()
-    .from('admin_sessions')
-    .select('expires_at, admin_users(id, email, name, must_change_password)')
-    .eq('token_hash', sha256(token))
-    .maybeSingle();
+  const session = one<{ expires_at: string; admin_users: { id: string; email: string; name: string; must_change_password: boolean } }>(
+    await db().from('admin_sessions').select('expires_at, admin_users(id, email, name, must_change_password)').eq('token_hash', sha256(token)).maybeSingle(),
+  );
   if (!session || new Date(session.expires_at) < new Date()) return null;
-  const u = session.admin_users as unknown as { id: string; email: string; name: string; must_change_password: boolean };
+  const u = session.admin_users;
   return { id: u.id, email: u.email, name: u.name, mustChangePassword: u.must_change_password };
 });
 
@@ -96,7 +95,7 @@ export async function requireAdmin(opts: { allowTemporary?: boolean } = {}): Pro
 }
 
 export async function changePassword(userId: string, newHash: string) {
-  await db().from('admin_users').update({ password_hash: newHash, must_change_password: false, updated_at: new Date().toISOString() }).eq('id', userId);
-  // Sign out every other session after a password change.
-  await db().from('admin_sessions').delete().eq('user_id', userId);
+  check(await db().from('admin_users').update({ password_hash: newHash, must_change_password: false, updated_at: new Date().toISOString() }).eq('id', userId));
+  // Sign out every session after a password change.
+  check(await db().from('admin_sessions').delete().eq('user_id', userId));
 }

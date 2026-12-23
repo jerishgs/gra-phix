@@ -6,7 +6,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const { required } = await searchParams;
   return (
     <>
-      <h1 className="font-display text-3xl font-bold">Account</h1>
+      <h1 className="text-3xl font-bold">Account</h1>
       <p className="mt-2 text-sm text-muted">Signed in as {admin.email}</p>
       {(required || admin.mustChangePassword) && (
         <p className="mt-6 max-w-xl rounded-lg border border-accent bg-white p-4 text-sm">
@@ -14,7 +14,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </p>
       )}
       <div className="mt-8 max-w-xl">
-        <h2 className="font-display text-xl font-bold">Change password</h2>
+        <h2 className="text-xl font-bold">Change password</h2>
         <p className="mt-2 text-sm text-muted">At least 12 characters, with upper-case, lower-case and a number. Changing it signs you out everywhere, including here.</p>
         <AccountForm />
       </div>

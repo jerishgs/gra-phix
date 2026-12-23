@@ -1,0 +1,49 @@
+import { execFileSync } from 'node:child_process';
+import { createClient } from '@supabase/supabase-js';
+import { expect, type Page } from '@playwright/test';
+
+export const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+
+// Accounts that exist only in the local test database.
+export const TEMPORARY = 'Temporary-Pass-1';
+export const PASSWORD = 'Changed-Pass-22';
+export const EMAIL = 'editor@example.com';
+
+export function createAdmin(email: string) {
+  execFileSync('node', ['scripts/create-admin.mjs'], { env: { ...process.env, ADMIN_EMAIL: email, ADMIN_TEMP_PASSWORD: TEMPORARY }, stdio: 'pipe' });
+}
+
+export async function signIn(page: Page, email: string, password: string) {
+  await page.goto('/admin/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+/* ---------- editor ---------- */
+export const publishButton = (page: Page) => page.getByRole('button', { name: 'Publish', exact: true });
+export const state = (page: Page) => page.locator('header p[role="status"]');
+export const preview = (page: Page) => page.frameLocator('iframe');
+
+export async function openEditor(page: Page, key: string) {
+  await page.goto(`/admin/content/${key}`);
+  await expect(publishButton(page)).toBeVisible();
+}
+
+// The editor saves by itself shortly after the last change.
+export const saved = (page: Page) => expect(state(page)).toHaveText(/^(Unpublished changes|Not published|Live)$/);
+
+export async function publish(page: Page) {
+  await publishButton(page).click();
+  await expect(page.getByText('Published. The website is up to date.')).toBeVisible();
+}
+
+export const html = async (page: Page, path: string) => (await page.request.get(path)).text();
+
+// Collects anything the browser reports as an error.
+export function watch(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  return errors;
+}
