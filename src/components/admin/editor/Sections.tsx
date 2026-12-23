@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { BLOCKS, MAX_BLOCKS, newBlock, type Block, type BlockType } from '@/cms/blocks';
+import { BLOCKS, MAX_BLOCKS, isShown, newBlock, toggleShown, type Block, type BlockType } from '@/cms/blocks';
 import type { DocumentProblem, PageContent } from '@/cms/documents';
 import type { Fields } from '@/cms/fields';
 import { Icon, button, danger, iconButton } from '../ui';
@@ -75,6 +75,7 @@ export default function Sections({ content, update, selected, onSelect, problems
           const name = BLOCKS[b.type].name;
           const label = summary(b) || name;
           const wrong = problems.some((p) => p.block === b.id);
+          const shown = isShown(b);
           return (
             <li
               key={b.id}
@@ -83,14 +84,14 @@ export default function Sections({ content, update, selected, onSelect, problems
               onDragOver={(e) => { if (dragged !== null) { e.preventDefault(); setTarget(i); } }}
               onDrop={(e) => { e.preventDefault(); if (dragged !== null && dragged !== i) change((all) => move(all, dragged, i)); }}
               onDragEnd={() => { setDragged(null); setTarget(null); }}
-              className={`flex items-center gap-0.5 rounded-lg border pr-1 ${wrong ? 'border-accent-fill' : 'border-black/15'} ${target === i && dragged !== i ? 'outline-2 outline-accent' : ''} ${b.enabled ? 'bg-white' : 'bg-mist'}`}
+              className={`flex items-center gap-0.5 rounded-lg border pr-1 ${wrong ? 'border-accent-fill' : 'border-black/15'} ${target === i && dragged !== i ? 'outline-2 outline-accent' : ''} ${shown ? 'bg-white' : 'bg-mist'}`}
             >
               <span aria-hidden className="cursor-grab px-1 text-black/35"><Icon name="grip" /></span>
               <button ref={returnTo(b.id)} type="button" onClick={() => onSelect(b.id)} className="min-w-0 flex-1 py-2.5 text-left">
-                <span className={`block truncate font-semibold ${b.enabled ? '' : 'text-muted'}`}>{label}</span>
-                <span className="block truncate text-sm text-muted">{[summary(b) && name, !b.enabled && 'Hidden', wrong && 'Needs attention'].filter(Boolean).join(', ') || BLOCKS[b.type].about}</span>
+                <span className={`block truncate font-semibold ${shown ? '' : 'text-muted'}`}>{label}</span>
+                <span className="block truncate text-sm text-muted">{[summary(b) && name, !shown && 'Hidden', wrong && 'Needs attention'].filter(Boolean).join(', ') || BLOCKS[b.type].about}</span>
               </button>
-              <button type="button" aria-label={b.enabled ? `Hide ${label}` : `Show ${label}`} title={b.enabled ? 'Hide on the website' : 'Show on the website'} onClick={() => change((all) => all.map((x) => (x.id === b.id ? { ...x, enabled: !x.enabled } : x)))} className={iconButton}><Icon name={b.enabled ? 'eye' : 'hidden'} className="size-4.5" /></button>
+              <button type="button" aria-label={shown ? `Hide ${label}` : `Show ${label}`} title={shown ? 'Hide on the website' : 'Show on the website'} onClick={() => change((all) => all.map((x) => (x.id === b.id ? toggleShown(x) : x)))} className={iconButton}><Icon name={shown ? 'eye' : 'hidden'} className="size-4.5" /></button>
               <button type="button" aria-label={`Move ${label} up`} title="Move up" disabled={i === 0} onClick={() => change((all) => move(all, i, i - 1))} className={iconButton}><Icon name="up" className="size-4.5" /></button>
               <button type="button" aria-label={`Move ${label} down`} title="Move down" disabled={i === blocks.length - 1} onClick={() => change((all) => move(all, i, i + 1))} className={iconButton}><Icon name="down" className="size-4.5" /></button>
             </li>
@@ -141,7 +142,7 @@ function SectionEditor({ block, update, onBack, onCopy, onDelete, full }: { bloc
   const part = (name: 'data' | 'settings') => (apply: Change) => update((b) => ({ ...(b as Block), [name]: apply((b as Block)[name]) }));
   return (
     <Panel title={def.name} note={def.about} source={def.source} onBack={onBack}>
-      {!block.enabled && <p className="mb-5 rounded-md bg-mist px-3 py-2 text-sm">This section is hidden on the website.</p>}
+      {!isShown(block) && <p className="mb-5 rounded-md bg-mist px-3 py-2 text-sm">This section is hidden on the website.</p>}
       <div role="group" aria-label="What to edit" className="mb-6 grid grid-cols-2 rounded-md bg-mist p-0.5">
         {([['data', 'Content'], ['settings', 'Design']] as const).map(([key, name]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className="rounded px-3 py-2 text-sm font-semibold aria-pressed:bg-white aria-pressed:shadow-sm">{name}</button>)}
       </div>

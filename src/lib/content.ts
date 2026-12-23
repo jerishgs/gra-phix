@@ -58,6 +58,14 @@ export async function findRedirect(path: string): Promise<string | null> {
   return one<{ to_path: string }>(await db().from('redirects').select('to_path').eq('from_path', path).maybeSingle())?.to_path ?? null;
 }
 
+const COLLECTION_NAMES = Object.keys(COLLECTIONS) as CollectionName[];
+
+// Whether visitors can open an address below /services, /portfolio or /insights. Null for any other address.
+export async function isRecordOpen(path: string): Promise<boolean | null> {
+  const collection = COLLECTION_NAMES.find((c) => path.startsWith(`${COLLECTIONS[c].path}/`));
+  return collection ? Boolean(await findRecord(collection, path.slice(COLLECTIONS[collection].path.length + 1), false)) : null;
+}
+
 /* ---------- enquiries ---------- */
 export const ENQUIRY_STATUSES = ['new', 'contacted', 'in_progress', 'completed', 'archived'] as const;
 

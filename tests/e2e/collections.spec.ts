@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { db, html, openEditor, preview, publish, publishButton, saved, state } from './helpers';
+import { db, html, openEditor, outlineProblems, preview, publish, publishButton, saved, state } from './helpers';
 
 async function create(page: import('@playwright/test').Page, collection: string, title: string) {
   await page.goto(`/admin/${collection}`);
@@ -49,6 +49,10 @@ test('a project, from first draft to deletion', async ({ page, playwright }) => 
   const moved = await visitor.get('/portfolio/harbour-cafe-co', { maxRedirects: 0 });
   expect([moved.status(), moved.headers().location]).toEqual([308, '/portfolio/harbour-rebrand']);
   expect(await html(page, '/portfolio/harbour-rebrand')).toContain('A better summary.');
+  const editor = page.url();
+  await page.goto('/admin/preview/portfolio/harbour-cafe-co'); // the preview follows the address as well
+  await expect(page).toHaveURL(/\/admin\/preview\/portfolio\/harbour-rebrand$/);
+  await page.goto(editor);
 
   await page.getByRole('button', { name: 'Take off the website' }).click();
   await expect(state(page)).toHaveText('Not published');
@@ -113,6 +117,17 @@ test('an article with formatting, a later date and an address that is taken', as
   await expect(state(page)).toHaveText('Not published');
 });
 
+test('a draft goes by its newest name before it is published', async ({ page }) => {
+  await create(page, 'projects', 'First idea');
+  await page.getByLabel(/^Project name/).fill('Better idea');
+  await expect(page.getByRole('heading', { level: 1, name: 'Better idea' })).toBeVisible();
+  await page.goto('/admin/projects');
+  await expect(page.getByRole('link', { name: 'Better idea' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'First idea' })).toHaveCount(0);
+  await page.goto('/admin');
+  await expect(page.getByRole('link', { name: /^Better idea\s*project$/i })).toBeVisible(); // and says what it is
+});
+
 test('a service: its place in lists, and the sections of its own page', async ({ page }) => {
   const { data: seo } = await db.from('services').select('id').eq('slug', 'seo').single();
   await openEditor(page, `services/${seo!.id}`);
@@ -133,8 +148,12 @@ test('a new service starts with a page of its own', async ({ page }) => {
   await create(page, 'services', 'Motion design');
   await page.getByLabel(/^Short description/).fill('Animation for brands.');
   await page.getByLabel(/^Introduction/).fill('We animate logos and stories.');
+  await page.getByRole('button', { name: 'Add capability' }).click();
+  await page.getByLabel(/^Capability/).fill('Logo animation');
   await publish(page);
   const service = await html(page, '/services/motion-design');
+  expect(service).toContain('Logo animation');
+  expect(outlineProblems(service)).toEqual([]);
   expect(service).toMatch(/<h1[^>]*>Motion design<\/h1>/);
   expect(service).toContain('We animate logos and stories.');
   expect(await html(page, '/contact')).toContain('<option value="Motion design"');

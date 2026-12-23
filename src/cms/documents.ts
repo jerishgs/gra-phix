@@ -1,4 +1,4 @@
-import { blockProblems, cleanBlocks, type Block } from './blocks.ts';
+import { blockProblems, cleanBlocks, isShown, type Block } from './blocks.ts';
 import { COLLECTIONS, SEO, isCollection, type CollectionName, type Seo } from './collections.ts';
 import { clean, problems, type Fields, type Problem, type Values } from './fields.ts';
 
@@ -126,7 +126,7 @@ export const GLOBALS = {
       service: small('Link to a service'),
       project: small('Link to a project'),
       article: small('Link to an article'),
-      all: small('Filter that shows everything'),
+      all: { ...small('Filter that shows everything'), required: true },
       filter: small('Filter description, for screen readers'),
       by: small('Before the author’s name'),
       relatedArticles: small('Heading above related articles'),
@@ -139,8 +139,8 @@ export const GLOBALS = {
       gallery: small('Gallery'),
       outcome: small('Outcome'),
       relatedProjects: small('Heading above related projects'),
-      play: small('Play a video'),
-      pause: small('Pause a video'),
+      play: { ...small('Play a video'), required: true },
+      pause: { ...small('Pause a video'), required: true },
     },
   },
   seo: {
@@ -235,7 +235,7 @@ export function documentProblems(key: string, content: Content): DocumentProblem
   if (!fields) {
     const page = content as PageContent;
     const list: DocumentProblem[] = [...blockProblems(page.blocks), ...problems(SEO, page.seo, 'seo')];
-    if (!page.blocks.some((b) => b.enabled)) list.push({ path: '', message: 'Show at least one section.' });
+    if (!page.blocks.some(isShown)) list.push({ path: '', message: 'Show at least one section.' });
     return list;
   }
   const list: DocumentProblem[] = problems(fields, content);

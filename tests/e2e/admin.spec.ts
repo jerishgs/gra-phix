@@ -14,6 +14,14 @@ test.describe('signed out', () => {
     }
   });
 
+  test('requests for page data do not show drafts, enquiries or content either', async ({ request }) => {
+    await db.from('enquiries').insert({ name: 'Private Person', email: 'private@example.com', phone: '+91 00000 00009', service: 'SEO', message: 'Private message' });
+    for (const path of [...ADMIN_PAGES, '/admin/preview', '/admin/preview/services/nope']) {
+      const data = await (await request.get(path, { headers: { RSC: '1' } })).text();
+      for (const secret of ['Private Person', 'graphic-design', 'info@gra-phix.in', 'Sections']) expect(data, `${path}: ${secret}`).not.toContain(secret);
+    }
+  });
+
   test('wrong passwords are refused, and five in a row lock the account', async ({ page }) => {
     createAdmin('locked@example.com');
     await signIn(page, 'nobody@example.com', 'Wrong-Password-1');
@@ -41,10 +49,13 @@ test.describe('signed out', () => {
 
 test('every admin page opens without errors', async ({ page }) => {
   const errors = watch(page);
+  const titles = new Set<string>();
   for (const path of ADMIN_PAGES) {
     expect((await page.goto(path))!.status(), path).toBe(200);
     await expect(page.locator('h1')).toHaveCount(1);
+    titles.add(await page.title());
   }
+  expect(titles.size).toBe(ADMIN_PAGES.length);
   expect(errors).toEqual([]);
   expect((await page.goto('/admin/content/page/unknown'))!.status()).toBe(404);
   expect((await page.goto('/admin/unknown'))!.status()).toBe(404);

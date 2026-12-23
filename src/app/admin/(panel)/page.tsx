@@ -12,14 +12,16 @@ export default async function DashboardPage() {
   const [newCount, total, recent, changed, ...records] = await Promise.all([
     countRows('enquiries', 'status', 'new'), countRows('enquiries'), listEnquiries({ limit: 5 }), changedDocuments(), ...collections.map(listRecords),
   ]);
-  const names = new Map(records.flat().map((r) => [r.id, r.title]));
-  const nameOf = (key: string) => {
+  const titles = new Map(records.flat().map((r) => [r.id, r.title]));
+  const describe = (key: string): { name?: string; what: string } => {
     const doc = parseKey(key);
-    if (!doc) return key;
-    if (doc.kind === 'page') return PAGES[doc.name].name;
-    if (doc.kind === 'global') return GLOBALS[doc.name].name;
-    return names.get(doc.id) ?? key;
+    if (!doc) return { what: key };
+    if (doc.kind === 'page') return { name: PAGES[doc.name].name, what: 'Page' };
+    if (doc.kind === 'global') return { name: GLOBALS[doc.name].name, what: 'Site settings' };
+    if (doc.kind === 'service-page') return { name: changed.get(`services/${doc.id}`) || titles.get(doc.id), what: 'Service page' };
+    return { name: changed.get(key) || titles.get(doc.id), what: doc.collection === 'services' ? 'Service, name and summary' : COLLECTIONS[doc.collection].item };
   };
+  const waiting = [...changed.keys()].sort().map((key) => ({ key, ...describe(key) }));
   const counts = [
     { label: 'New enquiries', value: newCount, href: '/admin/enquiries?status=new' },
     { label: 'All enquiries', value: total, href: '/admin/enquiries' },
@@ -62,11 +64,13 @@ export default async function DashboardPage() {
         </section>
         <section>
           <h2 className="mb-3 flex min-h-10 items-center text-xl font-bold">Unpublished changes</h2>
-          {changed.size === 0 ? (
+          {waiting.length === 0 ? (
             <p className="rounded-lg bg-white p-5 text-muted">None. Everything you have edited is on the website.</p>
           ) : (
             <ul className="divide-y divide-black/10 rounded-lg bg-white">
-              {[...changed.keys()].sort().map((key) => <li key={key}><Link href={`/admin/content/${key}`} className="block px-5 py-4 font-semibold hover:bg-black/3">{nameOf(key)}</Link></li>)}
+              {waiting.map((w) => (
+                <li key={w.key}><Link href={`/admin/content/${w.key}`} className="block px-5 py-4 font-semibold hover:bg-black/3">{w.name}<span className="block text-sm font-normal text-muted first-letter:uppercase">{w.what}</span></Link></li>
+              ))}
             </ul>
           )}
         </section>

@@ -4,11 +4,9 @@ import { listed, type PostSummary } from '@/lib/content';
 import type { Project, Service } from '../collections';
 import type { Globals } from '../documents';
 import type { BlockProps } from './content';
-import { Heading, Intro, Picture, RichText, Section, formatDate, type Level } from './parts';
+import { Heading, Intro, Picture, RichText, Section, below, formatDate, type Level } from './parts';
 
 type Labels = Globals['labels'];
-// Item headings sit one level below the section's own headline, when it has one.
-const below = (title: string, level: Level) => (title ? ((level + 1) as Level) : 2);
 
 /* ---------- services ---------- */
 const number = (i: number) => String(i + 1).padStart(2, '0');
@@ -104,7 +102,7 @@ export async function Projects({ block, level, ctx }: BlockProps<'projects'>) {
   return (
     <Section block={block}>
       <Intro data={intro} level={level} center={align === 'center'} />
-      {!projects.length && <RichText text={empty} under={level} className="t-lead max-w-2xl" />}
+      {!projects.length && <RichText text={empty} level={item} className="t-lead max-w-2xl" />}
       {projects.length > 0 && show === 'featured' && (
         <ul className="space-y-16 text-left lg:space-y-28">
           {projects.slice(0, 4).map((p, i) => (
@@ -161,8 +159,8 @@ export function RelatedProjects({ project, projects, labels }: { project: Projec
   return (
     <section className="section" data-bg="mist">
       <div className="container-page">
-        <h2 className="t-h2 mb-12">{labels.relatedProjects}</h2>
-        <ul className="project-grid">{related.map((p) => <li key={p.id}><ProjectCard project={p} level={3} label={labels.project} /></li>)}</ul>
+        {labels.relatedProjects && <h2 className="t-h2 mb-12">{labels.relatedProjects}</h2>}
+        <ul className="project-grid">{related.map((p) => <li key={p.id}><ProjectCard project={p} level={below(labels.relatedProjects, 2)} label={labels.project} /></li>)}</ul>
       </div>
     </section>
   );
@@ -180,7 +178,7 @@ export async function Insights({ block, level, ctx }: BlockProps<'insights'>) {
   return (
     <Section block={block}>
       <Intro data={intro} level={level} center={align === 'center'} />
-      {!posts.length && <RichText text={empty} under={level} className="t-lead max-w-2xl" />}
+      {!posts.length && <RichText text={empty} level={item} className="t-lead max-w-2xl" />}
       {posts.length > 0 && show === 'latest' && <ul className="article-lead text-left">{posts.slice(0, 3).map((p) => <li key={p.id}>{card(p)}</li>)}</ul>}
       {posts.length > 0 && show === 'all' && (
         <CategoryFilter items={posts.map((p) => ({ key: p.id, category: p.category, node: card(p) }))} all={labels.all} label={labels.filter} className="article-grid text-left" />
@@ -214,8 +212,8 @@ export function RelatedArticles({ post, posts, labels }: { post: PostSummary; po
   return (
     <section className="section" data-bg="mist">
       <div className="container-page">
-        <h2 className="t-h2 mb-12">{labels.relatedArticles}</h2>
-        <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2">{related.map((p) => <li key={p.id}><ArticleCard post={p} level={3} label={labels.article} /></li>)}</ul>
+        {labels.relatedArticles && <h2 className="t-h2 mb-12">{labels.relatedArticles}</h2>}
+        <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2">{related.map((p) => <li key={p.id}><ArticleCard post={p} level={below(labels.relatedArticles, 2)} label={labels.article} /></li>)}</ul>
       </div>
     </section>
   );

@@ -43,6 +43,15 @@ export async function publish(page: Page) {
 
 export const html = async (page: Page, path: string) => (await page.request.get(path)).text();
 
+// The page's outline is fine when no heading is empty and none is more than one level below the last.
+export function outlineProblems(source: string): string[] {
+  const headings = [...source.matchAll(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/g)].map(([, level, text]) => ({ level: Number(level), text: text.replace(/<[^>]+>/g, '').trim() }));
+  return headings.flatMap((h, i) => [
+    ...(h.text ? [] : [`h${h.level} number ${i + 1} is empty`]),
+    ...(h.level > (headings[i - 1]?.level ?? 0) + 1 ? [`"${h.text}" is an h${h.level} after ${i ? `an h${headings[i - 1].level}` : 'nothing'}`] : []),
+  ]);
+}
+
 // Collects anything the browser reports as an error.
 export function watch(page: Page): string[] {
   const errors: string[] = [];

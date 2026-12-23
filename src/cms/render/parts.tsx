@@ -14,6 +14,9 @@ export function Heading({ level, className, children, id }: { level: Level; clas
   return <H id={id} className={className}>{children}</H>;
 }
 
+// The level for headings inside a section: one below its headline, or in its place without one.
+export const below = (title: string, level: Level) => (title ? level + 1 : 2) as Level;
+
 // Long headlines step down a size so that they still fit the screen.
 export const headlineSize = (title: string) => (title.length <= 34 ? 't-display' : 't-h1');
 
@@ -81,8 +84,8 @@ const inline = (nodes: Inline[]): ReactNode =>
     return <SmartLink key={i} href={n.href}>{inline(n.children)}</SmartLink>;
   });
 
-// "under" is the level of the heading this text sits below, so the page outline has no gaps.
-export function RichText({ text, under, className = '' }: { text: string; under: Level; className?: string }) {
+// "level" is for the larger of the two heading sizes a text can have.
+export function RichText({ text, level, className = '' }: { text: string; level: Level; className?: string }) {
   const nodes = parseMarkdown(text);
   if (!nodes.length) return null;
   return (
@@ -90,7 +93,7 @@ export function RichText({ text, under, className = '' }: { text: string; under:
       {nodes.map((n, i) => {
         switch (n.type) {
           case 'heading':
-            return <Heading key={i} id={n.id} level={Math.min(4, under + n.level - 1) as Level} className={n.level === 2 ? 'text-[1.5em] leading-tight font-extrabold tracking-tight' : 'text-[1.2em] leading-snug font-bold'}>{inline(n.children)}</Heading>;
+            return <Heading key={i} id={n.id} level={Math.min(4, level + n.level - 2) as Level} className={n.level === 2 ? 'text-[1.5em] leading-tight font-extrabold tracking-tight' : 'text-[1.2em] leading-snug font-bold'}>{inline(n.children)}</Heading>;
           case 'paragraph':
             return <p key={i}>{inline(n.children)}</p>;
           case 'quote':

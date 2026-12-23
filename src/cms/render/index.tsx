@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import ContactForm from '@/components/ContactForm';
 import SmartLink from '@/components/SmartLink';
 import { listed } from '@/lib/content';
-import type { Block, BlockType } from '../blocks';
+import { isShown, type Block, type BlockType } from '../blocks';
 import { contactDetails } from '../contact-details';
 import { CallToAction, Faq, Features, Hero, LongText, Process, Split, Statement, VideoShowcase, WideImage, type BlockProps, type Context } from './content';
 import { Clients, Insights, Projects, Services, Stats, Testimonials } from './listings';
@@ -21,7 +21,7 @@ async function Contact({ block, level, ctx }: BlockProps<'contact'>) {
             {contactDetails(ctx.globals.contact).map((d, i) => (
               <div key={i}>
                 {d.title && <dt className="text-soft">{d.title}</dt>}
-                {d.links.map((l) => <dd key={l.href} className="mt-1 break-words"><SmartLink href={l.href} className="link text-lg">{l.label}</SmartLink></dd>)}
+                {d.links.map((l, k) => <dd key={k} className="mt-1 break-words"><SmartLink href={l.href} className="link text-lg">{l.label}</SmartLink></dd>)}
               </div>
             ))}
           </dl>
@@ -59,7 +59,7 @@ const RENDERERS: { [T in BlockType]: (props: BlockProps<T>) => ReactNode | Promi
 const LEAD: readonly BlockType[] = ['hero', 'statement', 'split', 'process', 'features', 'cta', 'text', 'contact'];
 
 export function Blocks({ blocks, ctx, name }: { blocks: Block[]; ctx: Context; name: string }) {
-  const shown = blocks.filter((b) => b.enabled);
+  const shown = blocks.filter(isShown);
   const lead = shown.find((b) => LEAD.includes(b.type) && 'title' in b.data && b.data.title);
   return (
     <>

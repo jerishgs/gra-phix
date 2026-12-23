@@ -1,9 +1,9 @@
 import 'server-only';
 import { cache } from 'react';
-import { toRecord } from '@/lib/content';
+import { findRedirect, isRecordOpen, toRecord } from '@/lib/content';
 import { check, db, many, one } from '@/lib/db';
 import { COLLECTIONS, type CollectionName, type RecordOf, type Service } from './collections';
-import { GLOBALS, PAGES, cleanDocument, cleanPage, documentProblems, parseKey, type DocumentRef, type GlobalName, type Globals, type PageContent, type PageName } from './documents';
+import { GLOBALS, PAGES, cleanDocument, cleanPage, documentProblems, pageAt, parseKey, type DocumentRef, type GlobalName, type Globals, type PageContent, type PageName } from './documents';
 import { clean, type Fields } from './fields';
 
 /* ---------- website and preview ----------
@@ -42,6 +42,17 @@ export const publishedPages = cache(async (): Promise<Map<string, string>> => {
   return new Map(rows.map((r) => [r.key, r.published_at]));
 });
 
+// Whether a link leads somewhere. Only our own pages, services, projects and articles are
+// checked, because those can be unpublished, moved or deleted in the admin.
+export async function isReachable(href: string): Promise<boolean> {
+  const path = href.split(/[?#]/)[0];
+  const page = pageAt(path.split('/').slice(1));
+  if (page) return (await publishedPages()).has(`page/${page}`);
+  if ((await isRecordOpen(path)) !== false) return true;
+  const moved = await findRedirect(path);
+  return moved !== null && (await isRecordOpen(moved)) === true;
+}
+
 /* ---------- admin ---------- */
 type Content = NonNullable<ReturnType<typeof cleanDocument>>;
 type Stored = { draft: unknown; published: unknown; version: number; has_changes: boolean };
@@ -72,8 +83,8 @@ export async function loadDocument(key: string): Promise<EditorDocument | null> 
     const record = await getRecord(doc.collection, doc.id);
     if (!record) return null;
     // The record itself is what visitors see, so it wins unless there are unpublished changes.
-    const content = cleanDocument(key, row?.has_changes ? row.draft : record)!;
-    return { ...state, content, live: record.published, path: `${COLLECTIONS[doc.collection].path}/${record.slug}`, name: record.title };
+    const content = cleanDocument(key, row?.has_changes ? row.draft : record)! as { title: string };
+    return { ...state, content, live: record.published, path: `${COLLECTIONS[doc.collection].path}/${record.slug}`, name: content.title || record.title };
   }
   if (doc.kind === 'service-page') {
     const service = await getRecord('services', doc.id);
@@ -162,10 +173,11 @@ export async function discardChanges(key: string, version: number, adminId: stri
 }
 
 /* ---------- records ---------- */
-// Which documents have changes that are not live, by key.
-export async function changedDocuments(): Promise<Map<string, { published: boolean }>> {
-  const rows = many<{ key: string; published_at: string | null }>(await db().from('documents').select('key, published_at').eq('has_changes', true));
-  return new Map(rows.map((r) => [r.key, { published: r.published_at !== null }]));
+// The documents with changes that are not live, by key. For a service, project or article the
+// value is its newest name.
+export async function changedDocuments(): Promise<Map<string, string>> {
+  const rows = many<{ key: string; title: string | null }>(await db().from('documents').select('key, title:draft->>title').eq('has_changes', true));
+  return new Map(rows.map((r) => [r.key, r.title ?? '']));
 }
 
 export async function listRecords<C extends CollectionName>(collection: C): Promise<RecordOf<C>[]> {

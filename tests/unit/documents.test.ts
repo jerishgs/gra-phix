@@ -31,6 +31,25 @@ test('publishing: visible sections must be complete, hidden ones may be unfinish
   assert.equal(documentProblems('page/home', cleanPage({})).length, 1, 'an empty page cannot be published');
 });
 
+test('publishing: a section switched off for every screen counts as hidden', () => {
+  const page = (settings: object) => cleanPage({ blocks: [{ type: 'hero', id: 'top', data: { title: 'Hello' }, settings }] });
+  assert.deepEqual(documentProblems('page/home', page({ desktop: false })), []);
+  assert.deepEqual(documentProblems('page/home', page({ desktop: false, mobile: false })).map((p) => p.message), ['Show at least one section.']);
+});
+
+test('publishing: a visible section that is a list needs at least one entry', () => {
+  for (const [type, path, message] of [['faq', 'items', 'Add at least one question.'], ['process', 'steps', 'Add at least one step.'], ['features', 'items', 'Add at least one point.']] as const) {
+    const page = (enabled: boolean) => cleanPage({ blocks: [{ type: 'hero', id: 'top', data: { title: 'Hello' } }, { ...newBlock(type, 'list'), enabled }] });
+    assert.deepEqual(documentProblems('page/home', page(true)), [{ block: 'list', path, message }], type);
+    assert.deepEqual(documentProblems('page/home', page(false)), [], type);
+  }
+});
+
+test('labels that name a button cannot be left empty', () => {
+  const paths = documentProblems('global/labels', cleanDocument('global/labels', {})!).map((p) => p.path);
+  assert.deepEqual(paths, ['all', 'play', 'pause']);
+});
+
 test('robots.txt: rules that hide the whole site are caught', () => {
   for (const robots of ['User-agent: *\nDisallow: /', 'user-agent: *\ndisallow: /*', 'User-agent: Googlebot\nUser-agent: *\nDisallow: / # all']) assert.equal(blocksWholeSite(robots), true, robots);
   for (const robots of ['User-agent: *\nAllow: /\nDisallow: /api/', 'User-agent: BadBot\nDisallow: /\n\nUser-agent: *\nDisallow:', 'User-agent: *\nDisallow: /admin', '']) {

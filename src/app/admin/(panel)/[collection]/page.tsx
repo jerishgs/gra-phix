@@ -44,7 +44,7 @@ export default async function CollectionPage({ params }: Props) {
             return {
               key: r.id,
               href: `/admin/content/${isService ? page : `${collection}/${r.id}`}`,
-              name: r.title,
+              name: changed.get(`${collection}/${r.id}`) || r.title,
               note: about,
               live: r.published,
               changed: changed.has(`${collection}/${r.id}`) || (isService && changed.has(page)),

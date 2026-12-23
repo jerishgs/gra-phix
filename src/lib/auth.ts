@@ -36,8 +36,8 @@ export async function login(email: string, password: string): Promise<{ ok: true
   const user = one<{ id: string; password_hash: string; failed_logins: number; locked_until: string | null }>(await db().from('admin_users').select('*').eq('email', email).maybeSingle());
 
   if (!user) {
-    // Spend comparable time so unknown emails are not distinguishable by response time.
-    await verifyPassword(password, await hashPassword('dummy-password-for-timing'));
+    // The same work as checking a real password, so the response time does not give the answer.
+    await hashPassword(password);
     return generic;
   }
   if (user.locked_until && new Date(user.locked_until) > new Date()) {

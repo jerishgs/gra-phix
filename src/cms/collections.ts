@@ -38,7 +38,7 @@ export const COLLECTIONS = {
       category: { kind: 'text', label: 'Category', max: 60, required: true, suggest: ['Branding', 'Graphic Design', 'Websites', 'Digital Marketing'], help: 'Becomes a filter on the Portfolio page.' },
       client: { kind: 'text', label: 'Client', max: 150 },
       industry: { kind: 'text', label: 'Industry', max: 100 },
-      project_date: { kind: 'date', label: 'Project date' },
+      project_date: { kind: 'date', label: 'Project date', help: 'Newer projects come first. The date itself is not shown.' },
       summary: { kind: 'textarea', label: 'Summary', max: 300, required: true },
       cover: { kind: 'image', label: 'Main image' },
       overview: paragraphs('Overview'),

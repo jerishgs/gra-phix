@@ -28,7 +28,7 @@ function design<const E extends Fields = Record<never, Field>>(look: Look = {}, 
   } as const;
 }
 
-const STEPS = { kind: 'list', label: 'Steps', item: 'Step', max: 8, of: { title: { kind: 'text', label: 'Step name', max: 60, required: true }, text: { ...text, max: 300 } } } as const;
+const STEPS = { kind: 'list', label: 'Steps', item: 'Step', max: 8, required: true, of: { title: { kind: 'text', label: 'Step name', max: 60, required: true }, text: { ...text, max: 300 } } } as const;
 
 // "source" is the admin page that holds what a section shows, when that is not the section itself.
 const from = (href: string, label: string) => ({ href: `/admin/${href}`, label });
@@ -125,7 +125,7 @@ export const BLOCKS = {
       label,
       title,
       text,
-      items: { kind: 'list', label: 'Points', item: 'Point', max: 16, of: { title: { kind: 'text', label: 'Point', max: 100, required: true }, text: { ...text, max: 500 } } },
+      items: { kind: 'list', label: 'Points', item: 'Point', max: 16, required: true, of: { title: { kind: 'text', label: 'Point', max: 100, required: true }, text: { ...text, max: 500 } } },
       link,
     },
     settings: design({}, {
@@ -168,7 +168,7 @@ export const BLOCKS = {
     fields: {
       title,
       text,
-      items: { kind: 'list', label: 'Questions', item: 'Question', max: 30, of: { question: { kind: 'text', label: 'Question', max: 200, required: true }, answer: { kind: 'richtext', label: 'Answer', max: 3000, required: true } } },
+      items: { kind: 'list', label: 'Questions', item: 'Question', max: 30, required: true, of: { question: { kind: 'text', label: 'Question', max: 200, required: true }, answer: { kind: 'richtext', label: 'Answer', max: 3000, required: true } } },
     },
     settings: design(),
   },
@@ -245,9 +245,19 @@ export function cleanBlocks(input: unknown): Block[] {
   });
 }
 
+// A section switched off for every kind of screen is as hidden as one that is not enabled.
+export const isShown = (b: Block) => b.enabled && (b.settings.desktop || b.settings.mobile);
+
+// Hides a section, or shows it again; after having been off for every screen it returns on all.
+export function toggleShown(b: Block): Block {
+  if (isShown(b)) return { ...b, enabled: false };
+  const everywhere = b.settings.desktop || b.settings.mobile ? {} : { desktop: true, mobile: true };
+  return { ...b, enabled: true, settings: { ...b.settings, ...everywhere } } as Block;
+}
+
 // Hidden sections may stay unfinished; visible ones must be complete to be published.
 export function blockProblems(blocks: Block[]): (Problem & { block: string })[] {
   return blocks
-    .filter((b) => b.enabled)
+    .filter(isShown)
     .flatMap((b) => problems(BLOCKS[b.type].fields as Fields, b.data).map((p) => ({ ...p, block: b.id })));
 }

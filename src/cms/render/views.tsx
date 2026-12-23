@@ -1,4 +1,4 @@
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import JsonLd from '@/components/JsonLd';
@@ -12,7 +12,7 @@ import { getGlobals, getPage, getServicePage } from '../store';
 import { Blocks } from './index';
 import { CallToAction, type Context } from './content';
 import { RelatedArticles, RelatedProjects } from './listings';
-import { Picture, RichText, formatDate, headlineSize } from './parts';
+import { Picture, RichText, below, formatDate, headlineSize } from './parts';
 
 // Every public page, used both by the website (draft = false) and by the admin preview
 // (draft = true), so the preview cannot differ from the site.
@@ -21,9 +21,9 @@ import { Picture, RichText, formatDate, headlineSize } from './parts';
 async function load<C extends CollectionName>(collection: C, slug: string, draft: boolean) {
   const record = await findRecord(collection, slug, draft);
   if (record) return record;
-  const moved = draft ? null : await findRedirect(`${COLLECTIONS[collection].path}/${slug}`);
-  if (moved) permanentRedirect(moved);
-  return notFound();
+  const moved = await findRedirect(`${COLLECTIONS[collection].path}/${slug}`);
+  if (!moved) notFound();
+  return draft ? redirect(`/admin/preview${moved}`) : permanentRedirect(moved);
 }
 
 /* ---------- pages made of sections ---------- */
@@ -82,7 +82,7 @@ export async function ProjectView({ slug, draft }: { slug: string; draft: boolea
         <DetailHeader back={PAGES.portfolio} category={project.category} title={project.title} text={project.summary}>
           {facts.length > 0 && (
             <dl className="flex flex-wrap gap-x-12 gap-y-5">
-              {facts.map(([label, value]) => <div key={label}><dt className="text-soft">{label}</dt><dd className="mt-1 font-semibold">{value}</dd></div>)}
+              {facts.map(([label, value], i) => <div key={i}><dt className="text-soft">{label}</dt><dd className="mt-1 font-semibold">{value}</dd></div>)}
             </dl>
           )}
         </DetailHeader>
@@ -127,7 +127,7 @@ export async function ArticleView({ slug, draft }: { slug: string; draft: boolea
         </DetailHeader>
         {post.cover && <Picture image={post.cover} sizes="100vw" className="h-auto w-full" preload />}
         <div className="section">
-          <div className="container-page"><RichText text={post.body} under={1} className="mx-auto max-w-3xl text-lg" /></div>
+          <div className="container-page"><RichText text={post.body} level={2} className="mx-auto max-w-3xl text-lg" /></div>
         </div>
       </article>
       <RelatedArticles post={post} posts={posts} labels={labels} />
@@ -170,10 +170,10 @@ function Chapters({ items }: { items: [string, string][] }) {
   return (
     <div className="section">
       <div className="container-page space-y-20">
-        {filled.map(([title, text]) => (
-          <section key={title} className="grid gap-6 lg:grid-cols-12">
-            <h2 className="t-h2 lg:col-span-5">{title}</h2>
-            <RichText text={text} under={2} className="text-lg text-soft lg:col-span-6 lg:col-start-7" />
+        {filled.map(([title, text], i) => (
+          <section key={i} className="grid gap-6 lg:grid-cols-12">
+            {title && <h2 className="t-h2 lg:col-span-5">{title}</h2>}
+            <RichText text={text} level={below(title, 2)} className="text-lg text-soft lg:col-span-6 lg:col-start-7" />
           </section>
         ))}
       </div>

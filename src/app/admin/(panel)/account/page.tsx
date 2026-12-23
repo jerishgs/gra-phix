@@ -1,5 +1,8 @@
+import type { Metadata } from 'next';
 import { requireAdmin } from '@/lib/auth';
 import AccountForm from './AccountForm';
+
+export const metadata: Metadata = { title: 'Account' };
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ required?: string }> }) {
   const admin = await requireAdmin({ allowTemporary: true });

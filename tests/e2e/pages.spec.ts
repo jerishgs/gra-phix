@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { html, openEditor, preview, publish, publishButton, saved, state } from './helpers';
+import { db, html, openEditor, outlineProblems, preview, publish, publishButton, saved, state } from './helpers';
 
 const section = (name: string | RegExp) => ({ name, exact: false });
 const order = (source: string) => [...source.matchAll(/<section id="([^"]+)"/g)].map((m) => m[1]);
@@ -30,7 +30,7 @@ test('sections can be added, copied, moved, hidden and deleted', async ({ page }
   await page.getByLabel(/^Headline/).fill('Common questions');
   await page.getByRole('button', { name: 'Add question' }).click();
   await page.getByLabel(/^Question/).last().fill('Do you work with small companies?');
-  await page.getByLabel(/^Answer/).fill('Yes. **Every** size.');
+  await page.getByLabel(/^Answer/).fill('Yes. **Every** size.\n\n## Sizes\n\nSmall and large.');
   await page.getByRole('button', { name: 'All sections' }).click();
   await expect(page.locator('li[draggable="true"] button').first()).toBeFocused(); // back on the row that was open
   await page.getByRole('button', { name: 'Move Common questions down' }).click();
@@ -39,6 +39,7 @@ test('sections can be added, copied, moved, hidden and deleted', async ({ page }
   expect(now).toHaveLength(before.length + 1);
   expect(now[1]).toMatch(/^faq-/);
   expect(await html(page, '/about')).toContain('<strong>Every</strong>');
+  expect(outlineProblems(await html(page, '/about'))).toEqual([]);
 
   await page.getByRole('button', section(/^Common questions/)).click();
   await page.getByRole('button', { name: 'Duplicate' }).click();
@@ -101,6 +102,29 @@ test('design settings change the section on the website', async ({ page }) => {
   await expect(first).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(first).toBeHidden();
+});
+
+test('a section switched off for every screen is hidden, and one click brings it back', async ({ page }) => {
+  const { data } = await db.from('services').select('id').eq('slug', 'website-development').single();
+  const path = '/services/website-development';
+  await openEditor(page, `service-page/${data!.id}`);
+  const [id] = order(await html(page, path));
+  const row = page.locator('li[draggable="true"]').first();
+  await row.getByRole('button').first().click();
+  await page.getByRole('button', { name: 'Design' }).click();
+  await page.getByLabel('Show on phones').uncheck();
+  await page.getByLabel('Show on desktop and tablet').uncheck();
+  await expect(page.getByText('This section is hidden on the website.')).toBeVisible();
+  await page.getByRole('button', { name: 'All sections' }).click();
+  await expect(row).toContainText('Hidden');
+  await publish(page);
+  expect(order(await html(page, path))).not.toContain(id);
+  await row.getByRole('button', { name: /^Show / }).click();
+  await publish(page);
+  await page.goto(path);
+  await expect(page.locator(`#${id}`)).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(`#${id}`)).toBeVisible();
 });
 
 test('search title and description come from the editor', async ({ page }) => {
@@ -174,4 +198,20 @@ test('the preview has three sizes, opens clicked sections and stays inside the p
   await page.getByRole('button', { name: 'All sections' }).click();
   await page.locator('li[draggable="true"] button').first().click(); // choosing a section brings its page back
   await expect.poll(() => new URL(page.frames()[1].url()).pathname).toBe('/admin/preview');
+});
+
+test('an address that does not exist shows the 404 page in the preview, and the preview goes on', async ({ page }) => {
+  await openEditor(page, 'page/home');
+  const frame = () => new URL(page.frames()[1].url()).pathname;
+  const headline = preview(page).locator('main h1');
+  const home = await headline.innerText();
+  const link = preview(page).locator('main a[href^="/"]').first();
+  await link.evaluate((a) => a.setAttribute('href', '/services/nope'));
+  await link.click();
+  await expect.poll(frame).toBe('/admin/preview/services/nope');
+  await expect(headline).not.toHaveText(home);
+  await expect(preview(page).getByRole('navigation', { name: 'Main' }).first()).toBeVisible(); // as visitors see it
+  await page.locator('li[draggable="true"] button').first().click();
+  await expect.poll(frame).toBe('/admin/preview');
+  await expect(headline).toHaveText(home);
 });

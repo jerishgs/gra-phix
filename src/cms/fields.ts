@@ -134,7 +134,7 @@ export function problems(fields: Fields, value: unknown, path = ''): Problem[] {
     if (field.kind === 'link' && Boolean(record(v).label) !== Boolean(record(v).href)) {
       return [{ path: at, message: `${field.label}: fill in both the text and the address, or clear both.` }];
     }
-    if (isEmpty(field, v)) return field.required ? [{ path: at, message: `${field.label} is missing.` }] : [];
+    if (isEmpty(field, v)) return field.required ? [{ path: at, message: field.kind === 'list' ? `Add at least one ${field.item.toLowerCase()}.` : `${field.label} is missing.` }] : [];
     if (field.kind === 'slug' && !SLUG.test(String(v))) return [{ path: at, message: `${field.label}: use lower-case letters, numbers and hyphens.` }];
     if (field.kind === 'date' && !isDate(String(v))) return [{ path: at, message: `${field.label}: enter a valid date.` }];
     if (field.kind === 'group') return problems(field.of, v, at);

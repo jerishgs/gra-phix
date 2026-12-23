@@ -217,13 +217,16 @@ export function move<T>(list: readonly T[], from: number, to: number): T[] {
 function ListControl({ field, value, update, path }: ControlProps<'list'>) {
   const items = (Array.isArray(value) ? value : []) as Bag[];
   const [open, setOpen] = useState<number | null>(null);
+  const id = useId();
   const { errors } = useContext(EditorInfo);
+  const problem = errors.get(path);
   const list = (change: (items: Bag[]) => Bag[]) => update((v) => change((Array.isArray(v) ? v : []) as Bag[]));
   const single = Object.keys(field.of).length === 1; // short items are edited in place
   const max = field.max ?? 24;
   return (
-    <fieldset>
-      <legend className="mb-1.5 font-semibold">{field.label}</legend>
+    <fieldset aria-describedby={problem ? id : undefined}>
+      <legend className="mb-1.5 font-semibold">{field.label}<Required field={field} /></legend>
+      {problem && <p id={id} className="mb-2 text-sm text-accent-text">{problem}</p>}
       {field.help && <p className="mb-2 text-sm text-muted">{field.help}</p>}
       <ul className="space-y-2">
         {items.map((item, i) => {

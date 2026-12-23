@@ -4,14 +4,14 @@ import { usePathname } from 'next/navigation';
 import type { LinkValue } from '@/cms/fields';
 import SmartLink from './SmartLink';
 
-export default function SiteNav({ links, button }: { links: LinkValue[]; button: LinkValue | null }) {
+export default function SiteNav({ links, button }: { links: LinkValue[]; button?: LinkValue }) {
   const path = usePathname().replace(/^\/admin\/preview/, '') || '/';
   const current = (href: string) => (href === path ? 'page' : href !== '/' && path.startsWith(`${href}/`) ? true : undefined);
   return (
     <>
       <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
-        {links.map((l) => (
-          <SmartLink key={l.href + l.label} href={l.href} aria-current={current(l.href)} className="border-b-3 border-transparent py-1 font-semibold transition-colors hover:border-accent aria-[current]:border-accent">
+        {links.map((l, i) => (
+          <SmartLink key={i} href={l.href} aria-current={current(l.href)} className="border-b-3 border-transparent py-1 font-semibold transition-colors hover:border-accent aria-[current]:border-accent">
             {l.label}
           </SmartLink>
         ))}
@@ -27,8 +27,8 @@ export default function SiteNav({ links, button }: { links: LinkValue[]; button:
         </summary>
         <nav aria-label="Main" className="absolute inset-x-0 top-full h-[calc(100dvh-var(--header-h))] overflow-y-auto bg-white px-gutter pt-6 pb-12">
           <ul className="flex flex-col">
-            {links.map((l) => (
-              <li key={l.href + l.label} className="border-b border-line">
+            {links.map((l, i) => (
+              <li key={i} className="border-b border-line">
                 <SmartLink href={l.href} aria-current={current(l.href)} className="t-h2 block py-4 aria-[current]:text-accent-text">{l.label}</SmartLink>
               </li>
             ))}

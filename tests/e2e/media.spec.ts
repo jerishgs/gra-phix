@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { db, html, preview, publish, saved } from './helpers';
+import { db, html, openEditor, preview, publish, saved } from './helpers';
 
 const drop = (page: Page, name: string, mimeType: string, buffer: Buffer) => page.getByLabel('Choose files to upload').setInputFiles({ name, mimeType, buffer });
 const picture = (page: Page) => page.screenshot({ clip: { x: 0, y: 0, width: 640, height: 400 } });
@@ -73,6 +73,7 @@ test('images and videos in a project reach the website, and are protected while 
   await main.getByRole('button', { name: 'Choose image' }).click();
   await drop(page, 'project-cover.png', 'image/png', await picture(page)); // one upload is chosen straight away
   await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(main.getByRole('button', { name: 'Replace' })).toBeFocused(); // back where the visitor was
   await main.getByLabel('Alternative text').fill('The finished cover');
   await page.getByRole('button', { name: 'Add image' }).click();
   await page.getByRole('group', { name: 'Image (required)' }).getByRole('button', { name: 'Choose image' }).click();
@@ -89,4 +90,22 @@ test('images and videos in a project reach the website, and are protected while 
   await page.getByRole('button', { name: /project-cover\.png/ }).click();
   await page.getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByText('This file is still used in: Picture project.')).toBeVisible();
+});
+
+test('an upload that finishes late does not close a newer dialog', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/storage/v1/object/upload/**', async (route) => { await held; await route.continue(); });
+  await openEditor(page, 'global/header');
+  await page.getByRole('group', { name: 'Logo for light backgrounds' }).getByRole('button', { name: 'Choose image' }).click();
+  await drop(page, 'slow-upload.png', 'image/png', await picture(page));
+  await expect(page.getByText('slow-upload.png:')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByRole('group', { name: 'Logo for dark backgrounds' }).getByRole('button', { name: 'Choose image' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  release();
+  await expect.poll(async () => (await db.from('media').select('id').eq('name', 'slow-upload.png')).data!.length).toBe(1);
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('dialog')).toBeVisible();
 });

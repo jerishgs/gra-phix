@@ -3,7 +3,7 @@ import { mediaUrl } from '@/lib/media-url';
 import type { Block, BlockType } from '../blocks';
 import type { Service } from '../collections';
 import type { Globals } from '../documents';
-import { Button, Heading, Intro, Picture, RichText, Section, TextLink, headlineSize, isFilled, type Level } from './parts';
+import { Button, Heading, Intro, Picture, RichText, Section, TextLink, below, headlineSize, isFilled, type Level } from './parts';
 
 export type Context = { draft: boolean; globals: Globals; service?: Service };
 export type BlockProps<T extends BlockType> = { block: Block<T>; level: Level; ctx: Context };
@@ -85,7 +85,7 @@ export function Split({ block, level }: BlockProps<'split'>) {
   );
   const body = (
     <>
-      <RichText text={text} under={level} className="t-lead" />
+      <RichText text={text} level={below(title, level)} className="t-lead" />
       <p className="mt-8 empty:hidden"><TextLink link={link} /></p>
     </>
   );
@@ -151,26 +151,26 @@ const COLUMNS: Record<number, string> = { 1: '', 2: 'sm:grid-cols-2', 3: 'sm:gri
 export function Features({ block, level }: BlockProps<'features'>) {
   const { items, ...intro } = block.data;
   const { layout, align } = block.settings;
-  const Item = intro.title && level === 1 ? 'h2' : 'h3';
+  const item = below(intro.title, level);
   return (
     <Section block={block}>
       <Intro data={intro} level={level} center={align === 'center'} />
       {items.length > 0 && layout === 'rows' && (
         <ul>
-          {items.map((item, i) => (
+          {items.map((point, i) => (
             <li key={i} className="grid gap-4 border-t border-rule py-9 text-left lg:grid-cols-12 lg:items-baseline lg:py-12">
-              <Item className="t-h2 lg:col-span-6">{item.title}</Item>
-              {item.text && <p className="t-lead lg:col-span-5 lg:col-start-8">{item.text}</p>}
+              <Heading level={item} className="t-h2 lg:col-span-6">{point.title}</Heading>
+              {point.text && <p className="t-lead lg:col-span-5 lg:col-start-8">{point.text}</p>}
             </li>
           ))}
         </ul>
       )}
       {items.length > 0 && layout === 'columns' && (
         <ul className={`grid gap-x-8 gap-y-12 ${COLUMNS[items.length] ?? COLUMNS[3]}`}>
-          {items.map((item, i) => (
+          {items.map((point, i) => (
             <li key={i} className="border-t-2 border-fg pt-5">
-              <Item className="t-h3">{item.title}</Item>
-              {item.text && <p className="mt-3 text-soft">{item.text}</p>}
+              <Heading level={item} className="t-h3">{point.title}</Heading>
+              {point.text && <p className="mt-3 text-soft">{point.text}</p>}
             </li>
           ))}
         </ul>
@@ -185,7 +185,7 @@ const Marker = () => <span aria-hidden className="block size-3.5 rotate-45 bg-ac
 export function Process({ block, level }: BlockProps<'process'>) {
   const { steps, ...intro } = block.data;
   const { layout, align } = block.settings;
-  const Item = intro.title && level === 1 ? 'h2' : 'h3';
+  const item = below(intro.title, level);
   const down = layout === 'down';
   return (
     <Section block={block}>
@@ -194,7 +194,7 @@ export function Process({ block, level }: BlockProps<'process'>) {
         {steps.map((step, i) => (
           <li key={i} className={down ? 'relative grid gap-3 pl-8 lg:grid-cols-12 lg:pl-14' : 'relative border-t-2 border-rule pt-9 pr-8'}>
             <span className={`absolute ${down ? 'top-2 -left-2' : '-top-2 left-0'}`}><Marker /></span>
-            <Item className={`t-h3 ${down ? 'lg:col-span-4' : ''}`}><span className="mr-3 text-accent-text tabular-nums">{i + 1}</span>{step.title}</Item>
+            <Heading level={item} className={`t-h3 ${down ? 'lg:col-span-4' : ''}`}><span className="mr-3 text-accent-text tabular-nums">{i + 1}</span>{step.title}</Heading>
             {step.text && <p className={`text-soft ${down ? 'lg:col-span-6' : 'mt-3 max-w-xs'}`}>{step.text}</p>}
           </li>
         ))}
@@ -243,7 +243,7 @@ export function Faq({ block, level }: BlockProps<'faq'>) {
                   <span className="absolute left-1/2 h-full w-0.75 -translate-x-1/2 bg-accent transition-transform group-open:scale-y-0" />
                 </span>
               </summary>
-              <RichText text={item.answer} under={3} className="pb-8 text-soft" />
+              <RichText text={item.answer} level={below(title, level)} className="pb-8 text-soft" />
             </details>
           ))}
         </div>
@@ -258,7 +258,7 @@ export function LongText({ block, level }: BlockProps<'text'>) {
     <Section block={block}>
       <div className="mx-auto max-w-3xl text-left">
         {title && <Heading level={level} className={`mb-10 ${level === 1 ? 't-h1' : 't-h2'}`}>{title}</Heading>}
-        <RichText text={body} under={title ? level : 1} className="text-lg text-soft" />
+        <RichText text={body} level={below(title, level)} className="text-lg text-soft" />
       </div>
     </Section>
   );

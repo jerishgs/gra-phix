@@ -11,7 +11,7 @@ export default function CategoryFilter({ items, all, label, className }: { items
   return (
     <>
       {categories.length > 1 && (
-        <div role="group" aria-label={label} className="mb-12 flex flex-wrap gap-x-7 gap-y-3">
+        <div role="group" aria-label={label || undefined} className="mb-12 flex flex-wrap gap-x-7 gap-y-3">
           {['', ...categories].map((c) => (
             <button
               key={c}

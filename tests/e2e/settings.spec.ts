@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { html, openEditor, publish, publishButton, saved, state } from './helpers';
+import { db, html, openEditor, outlineProblems, publish, publishButton, saved, state } from './helpers';
 
 test('menu links can be added, moved and removed', async ({ page }) => {
   await openEditor(page, 'global/header');
@@ -20,6 +20,26 @@ test('menu links can be added, moved and removed', async ({ page }) => {
   const menu = page.getByRole('navigation', { name: 'Main' }).first();
   expect((await menu.getByRole('link').allInnerTexts()).at(-3)).toBe('Branding');
   await expect(menu.getByRole('link', { name: 'Branding' })).toHaveAttribute('aria-current', 'page');
+
+  // A link to something that is not on the website waits until it is.
+  page.on('dialog', (d) => d.accept());
+  const { data } = await db.from('services').insert({ title: 'Menu service', slug: 'menu-service', summary: 'For the menu test.', intro: 'An introduction.' }).select('id').single();
+  await openEditor(page, 'global/header');
+  await page.getByRole('button', { name: 'Add menu link' }).click();
+  await link.getByLabel('Text').fill('Menu service');
+  await link.getByLabel('Address').fill('/services/menu-service');
+  await publish(page);
+  const header = async () => (await html(page, '/')).split('</header>')[0];
+  expect(await header()).not.toContain('/services/menu-service');
+  await openEditor(page, `services/${data!.id}`);
+  await publish(page);
+  expect(await header()).toContain('/services/menu-service');
+  await page.getByLabel(/^Web address/).fill('moved-service');
+  await publish(page);
+  expect(await header()).toContain('/services/menu-service'); // the old address still leads there
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Services' })).toBeVisible();
+  expect(await header()).not.toContain('/services/menu-service');
 });
 
 test('contact details appear across the website once they are valid', async ({ page }) => {
@@ -73,8 +93,11 @@ test('footer text and small labels', async ({ page }) => {
   expect(footer).not.toContain('/services/branding');
   await openEditor(page, 'global/labels');
   await page.getByLabel('Link to an article').fill('Open the article');
+  await page.getByLabel('Heading above related articles').fill('');
   await saved(page);
   await expect(state(page)).toHaveText('Unpublished changes');
   await publish(page);
   expect(await html(page, '/insights')).toContain('Open the article');
+  const { data } = await db.from('posts').select('slug').eq('published', true).limit(1).single();
+  expect(outlineProblems(await html(page, `/insights/${data!.slug}`))).toEqual([]);
 });

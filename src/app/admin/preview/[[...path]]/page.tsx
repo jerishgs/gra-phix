@@ -1,22 +1,13 @@
-import type { Metadata } from 'next';
 import SiteShell from '@/components/SiteShell';
-import PreviewBridge from '@/components/admin/editor/PreviewBridge';
 import { pageAt } from '@/cms/documents';
 import { ArticleView, PageView, ProjectView, ServiceView } from '@/cms/render/views';
 import { requireAdmin } from '@/lib/auth';
-
-export const metadata: Metadata = { title: 'Preview' };
 
 // The website with every unpublished change, for administrators only.
 export default async function PreviewPage({ params }: { params: Promise<{ path?: string[] }> }) {
   await requireAdmin();
   const { path = [] } = await params;
-  return (
-    <>
-      <PreviewBridge />
-      <SiteShell draft><View path={path} /></SiteShell>
-    </>
-  );
+  return <SiteShell draft><View path={path} /></SiteShell>;
 }
 
 const DETAILS = { services: ServiceView, portfolio: ProjectView, insights: ArticleView };

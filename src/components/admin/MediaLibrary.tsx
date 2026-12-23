@@ -162,7 +162,7 @@ export function MediaProvider({ base, children }: { base: string; children: Reac
   const media = useMemo(() => ({ base, pick }), [base, pick]);
   const finish = (value: ImageValue | null) => {
     request?.resolve(value);
-    setRequest(null);
+    setRequest((current) => (current === request ? null : current)); // an upload may finish after its dialog was closed
   };
   return (
     <Context.Provider value={media}>
@@ -176,13 +176,17 @@ function Picker({ base, kind, onFinish }: { base: string; kind: MediaKind; onFin
   const dialog = useRef<HTMLDialogElement>(null);
   const [items, setItems] = useState<MediaItem[] | null>(null);
   useEffect(() => dialog.current?.showModal(), []);
+  const choose = ({ id, path, alt, width, height }: MediaItem) => {
+    dialog.current?.close(); // gives the focus back to the button that opened it
+    onFinish({ id, path, alt, width, height });
+  };
   return (
     <dialog ref={dialog} aria-label={`Choose ${kind === 'image' ? 'an image' : 'a video'}`} onClose={() => onFinish(null)} className="m-auto h-[min(46rem,90dvh)] w-[min(64rem,94vw)] rounded-lg p-6 backdrop:bg-black/60 open:flex open:flex-col">
       <div className="mb-5 flex items-center justify-between">
         <h2 className="text-xl font-bold">Choose {kind === 'image' ? 'an image' : 'a video'}</h2>
         <button type="button" onClick={() => dialog.current?.close()} aria-label="Close" className={iconButton}><Icon name="close" /></button>
       </div>
-      <MediaBrowser base={base} kind={kind} items={items} setItems={setItems} onSelect={({ id, path, alt, width, height }) => onFinish({ id, path, alt, width, height })} />
+      <MediaBrowser base={base} kind={kind} items={items} setItems={setItems} onSelect={choose} />
     </dialog>
   );
 }

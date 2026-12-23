@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { contactDetails, whatsappUrl } from '@/cms/contact-details';
-import { PAGES } from '@/cms/documents';
 import type { LinkValue } from '@/cms/fields';
-import { getGlobals, publishedPages } from '@/cms/store';
+import { isFilled } from '@/cms/render/parts';
+import { getGlobals, isReachable } from '@/cms/store';
 import { listed } from '@/lib/content';
 import Logo from './Logo';
 import SiteNav from './SiteNav';
@@ -10,15 +10,19 @@ import SmartLink from './SmartLink';
 
 // Header, footer and WhatsApp button around every public page, from the site settings.
 export default async function SiteShell({ draft, children }: { draft: boolean; children: ReactNode }) {
-  const [globals, services, published] = await Promise.all([getGlobals(draft), listed('services', draft), publishedPages()]);
+  const [globals, services] = await Promise.all([getGlobals(draft), listed('services', draft)]);
   const { header, footer, contact, seo } = globals;
 
-  // A link to one of our own pages stays hidden until that page has been published.
-  const waiting = Object.entries(PAGES).filter(([name]) => !published.has(`page/${name}`)).map(([, p]) => p.path as string);
-  const visible = (links: { link: LinkValue }[]) => links.map((l) => l.link).filter((l) => l.label && l.href && !waiting.includes(l.href));
+  // A link to something of our own that is not on the website is left out until it is.
+  const open = async (links: { link: LinkValue }[]) => {
+    const filled = links.map((l) => l.link).filter(isFilled);
+    const reachable = await Promise.all(filled.map((l) => isReachable(l.href)));
+    return filled.filter((_, i) => reachable[i]);
+  };
+  const [nav, [button], explore, legal] = await Promise.all([open(header.nav), open([{ link: header.button }]), open(footer.links), open(footer.legal)]);
 
   const columns = [
-    { title: footer.exploreTitle, links: visible(footer.links) },
+    { title: footer.exploreTitle, links: explore },
     { title: footer.servicesTitle, links: footer.showServices ? services.map((s) => ({ label: s.title, href: `/services/${s.slug}` })) : [] },
     { title: footer.contactTitle, links: contactDetails(contact).flatMap((d) => d.links) },
   ].filter((c) => c.links.length > 0);
@@ -29,7 +33,7 @@ export default async function SiteShell({ draft, children }: { draft: boolean; c
       <header className="sticky top-0 z-40 bg-white">
         <div className="container-page flex h-(--header-h) items-center justify-between gap-8">
           <SmartLink href="/" className="shrink-0"><Logo image={header.logoDark} name={seo.siteName} className="h-7 w-auto md:h-9" /></SmartLink>
-          <SiteNav links={visible(header.nav)} button={header.button.label && header.button.href ? header.button : null} />
+          <SiteNav links={nav} button={button} />
         </div>
       </header>
 
@@ -46,7 +50,7 @@ export default async function SiteShell({ draft, children }: { draft: boolean; c
               <nav key={i} aria-label={c.title || undefined} className="lg:col-span-2 lg:last:col-span-3">
                 {c.title && <h2 className="mb-4 text-soft">{c.title}</h2>}
                 <ul className="space-y-2.5">
-                  {c.links.map((l) => <li key={l.href + l.label}><SmartLink href={l.href} className="font-semibold break-words decoration-accent decoration-3 underline-offset-6 hover:underline">{l.label}</SmartLink></li>)}
+                  {c.links.map((l, k) => <li key={k}><SmartLink href={l.href} className="font-semibold break-words decoration-accent decoration-3 underline-offset-6 hover:underline">{l.label}</SmartLink></li>)}
                 </ul>
               </nav>
             ))}
@@ -54,7 +58,7 @@ export default async function SiteShell({ draft, children }: { draft: boolean; c
           <div className="mt-20 flex flex-wrap justify-between gap-x-10 gap-y-4 border-t border-rule pt-7 text-sm text-soft">
             <p>{footer.copyright.replaceAll('{year}', String(new Date().getFullYear()))}</p>
             <ul className="flex flex-wrap gap-x-8 gap-y-2">
-              {visible(footer.legal).map((l) => <li key={l.href}><SmartLink href={l.href} className="hover:text-fg hover:underline">{l.label}</SmartLink></li>)}
+              {legal.map((l, k) => <li key={k}><SmartLink href={l.href} className="hover:text-fg hover:underline">{l.label}</SmartLink></li>)}
             </ul>
           </div>
         </div>
