@@ -40,7 +40,8 @@ export async function PageView({ name, draft }: { name: PageName; draft: boolean
 
 export async function pageMeta(name: PageName): Promise<Metadata> {
   const [page, globals] = await Promise.all([getPage(name, false), getGlobals(false)]);
-  if (!page) return {};
+  // Not an empty result: with one, the title disappears as soon as the 404 page is interactive.
+  if (!page) notFound();
   return pageMetadata({ path: PAGES[name].path, globals, seo: page.seo, name: name === 'home' ? undefined : PAGES[name].name });
 }
 

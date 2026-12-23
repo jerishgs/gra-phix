@@ -174,7 +174,7 @@ function AddSection({ blocks, onAdd, onClose }: { blocks: Block[]; onAdd: (type:
       <ul className="grid gap-2 sm:grid-cols-2">
         {(Object.keys(BLOCKS) as BlockType[]).map((type) => (
           <li key={type}>
-            <button type="button" onClick={() => onAdd(type, position)} className="h-full w-full rounded-lg border border-black/15 p-3 text-left hover:border-ink hover:bg-mist">
+            <button type="button" onClick={() => onAdd(type, position)} className="flex h-full w-full flex-col rounded-lg border border-black/15 p-3 text-left hover:border-ink hover:bg-mist">
               <span className="block font-semibold">{BLOCKS[type].name}</span>
               <span className="block text-sm text-muted">{BLOCKS[type].about}</span>
             </button>

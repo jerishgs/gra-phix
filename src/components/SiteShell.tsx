@@ -58,11 +58,10 @@ export default async function SiteShell({ draft, children }: { draft: boolean; c
             </ul>
           </div>
         </div>
+        {contact.whatsapp && contact.whatsappButton && contact.whatsappLabel && (
+          <SmartLink href={whatsappUrl(contact.whatsapp)} className="fixed right-5 bottom-5 z-30 rounded-full border-2 border-white bg-ink px-5 py-3 text-sm font-bold text-white hover:bg-accent-fill">{contact.whatsappLabel}</SmartLink>
+        )}
       </footer>
-
-      {contact.whatsapp && contact.whatsappButton && contact.whatsappLabel && (
-        <SmartLink href={whatsappUrl(contact.whatsapp)} className="fixed right-5 bottom-5 z-30 rounded-full border-2 border-white bg-ink px-5 py-3 text-sm font-bold text-white hover:bg-accent-fill">{contact.whatsappLabel}</SmartLink>
-      )}
     </div>
   );
 }

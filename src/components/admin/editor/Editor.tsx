@@ -170,6 +170,12 @@ export default function Editor({ docKey, initial, about, back, tabs, pages, medi
     setMessage({ ok: true, text: 'Taken off the website.' });
   }
 
+  // On a small screen the preview replaces the form, and starts at the size that fits it.
+  function togglePreview() {
+    if (!showPreview) setDevice(window.innerWidth < 640 ? 'phone' : 'tablet');
+    setShowPreview(!showPreview);
+  }
+
   const select = useCallback((id: string | null) => {
     setSelected(id);
     if (id && id !== 'seo') preview.current?.show(id);
@@ -187,25 +193,27 @@ export default function Editor({ docKey, initial, about, back, tabs, pages, medi
     <MediaProvider base={mediaBase}>
       <EditorInfo.Provider value={editorInfo}>
         <div className="fixed inset-0 grid grid-rows-[auto_1fr] bg-mist lg:grid-cols-[minmax(24rem,30rem)_1fr]">
-          <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-black/15 bg-white px-4 py-3 lg:col-span-2">
+          <header className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-black/15 bg-white px-4 py-3 lg:col-span-2">
             <Link href={back.href} aria-label={`Back to ${back.name}`} title={`Back to ${back.name}`} className={iconButton}><Icon name="back" /></Link>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-48">
               <h1 className="truncate text-lg leading-tight font-bold">{info.name}</h1>
               <p role="status" className={`text-sm ${saving === 'failed' ? 'text-accent-text' : 'text-muted'}`}>{state || <Status live={info.live} changed={info.changed} />}</p>
             </div>
-            <div role="group" aria-label="Preview size" className="hidden rounded-md bg-mist p-0.5 lg:flex">
-              {(Object.keys(DEVICES) as Device[]).map((d) => (
-                <button key={d} type="button" aria-pressed={device === d} aria-label={DEVICES[d].name} title={`${DEVICES[d].name}, ${DEVICES[d].width} pixels wide`} onClick={() => setDevice(d)} className={`${iconButton} aria-pressed:bg-white aria-pressed:shadow-sm`}><Icon name={d} /></button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2 lg:gap-3">
+              <div role="group" aria-label="Preview size" className={`rounded-md bg-mist p-0.5 lg:flex ${showPreview ? 'flex' : 'hidden'}`}>
+                {(Object.keys(DEVICES) as Device[]).map((d) => (
+                  <button key={d} type="button" aria-pressed={device === d} aria-label={DEVICES[d].name} title={`${DEVICES[d].name}, ${DEVICES[d].width} pixels wide`} onClick={() => setDevice(d)} className={`${iconButton} aria-pressed:bg-white aria-pressed:shadow-sm`}><Icon name={d} /></button>
+                ))}
+              </div>
+              <button type="button" onClick={togglePreview} className={`${button} lg:hidden`}>{showPreview ? 'Edit' : 'Preview'}</button>
+              {info.live && <a href={info.path} target="_blank" rel="noopener" className={`${button} max-sm:hidden`}>View on website<Icon name="open" className="size-4" /></a>}
+              {info.live && info.changed && <button type="button" onClick={discard} disabled={busy} className={button}><span>Discard<span className="max-sm:sr-only"> changes</span></span></button>}
+              {saving === 'failed' && <button type="button" onClick={() => void save()} className={button}>Try again</button>}
+              <button type="button" onClick={publish} disabled={busy || (info.live && !info.changed && !unsaved)} className={primary}>{busy ? 'Working' : 'Publish'}</button>
             </div>
-            <button type="button" onClick={() => setShowPreview(!showPreview)} className={`${button} lg:hidden`}>{showPreview ? 'Edit' : 'Preview'}</button>
-            {info.live && <a href={info.path} target="_blank" rel="noopener" className={`${button} max-sm:hidden`}>View on website<Icon name="open" className="size-4" /></a>}
-            {info.live && info.changed && <button type="button" onClick={discard} disabled={busy} className={button}>Discard changes</button>}
-            {saving === 'failed' && <button type="button" onClick={() => void save()} className={button}>Try again</button>}
-            <button type="button" onClick={publish} disabled={busy || (info.live && !info.changed && !unsaved)} className={primary}>{busy ? 'Working' : 'Publish'}</button>
           </header>
 
-          <div className={`min-h-0 overflow-y-auto border-r border-black/15 bg-white ${showPreview ? 'max-lg:hidden' : ''}`}>
+          <main className={`min-h-0 overflow-y-auto border-r border-black/15 bg-white ${showPreview ? 'max-lg:hidden' : ''}`}>
             <div role="status">
               {message && (
                 <p className={`border-b border-black/10 px-5 py-3 text-sm font-semibold ${message.ok ? 'bg-emerald-50 text-emerald-900' : 'bg-red-50 text-red-900'}`}>{message.text}</p>
@@ -238,11 +246,11 @@ export default function Editor({ docKey, initial, about, back, tabs, pages, medi
                 <button type="button" disabled={busy} onClick={() => leave('delete')} className={danger}><Icon name="trash" className="size-4" />Delete</button>
               </div>
             )}
-          </div>
+          </main>
 
-          <div className={`min-h-0 p-3 lg:p-5 ${showPreview ? '' : 'max-lg:hidden'}`}>
+          <aside aria-label="Preview" className={`min-h-0 p-3 lg:p-5 ${showPreview ? '' : 'max-lg:hidden'}`}>
             <Preview ref={preview} path={info.path} device={device} onSelect={selectFromPreview} />
-          </div>
+          </aside>
         </div>
       </EditorInfo.Provider>
     </MediaProvider>

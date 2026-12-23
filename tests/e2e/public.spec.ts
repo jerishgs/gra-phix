@@ -57,6 +57,8 @@ test('unknown and unpublished addresses answer with the 404 page', async ({ page
     expect(response!.status(), path).toBe(404);
     await expect(page.locator('main h1')).toHaveCount(1);
     await expect(page.getByRole('navigation', { name: 'Main' }).first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(await page.title(), path).toBe('Page not found | GRAPHIX_'); // also once the page is interactive
   }
 });
 
@@ -68,6 +70,7 @@ test('the sitemap lists published pages only', async ({ request }) => {
 
 test('an enquiry is checked and recorded', async ({ page }) => {
   const errors = watch(page);
+  const email = `form-${Date.now()}@example.com`;
   await page.setExtraHTTPHeaders({ 'x-forwarded-for': '203.0.113.7' });
   await page.goto('/contact');
   await page.waitForTimeout(2100); // the form ignores robots, which answer at once
@@ -76,14 +79,14 @@ test('an enquiry is checked and recorded', async ({ page }) => {
   await expect(page.getByText('Please correct the highlighted fields.')).toBeVisible();
   await expect(page.getByLabel(/^Full name/)).toBeFocused();
   await page.getByLabel(/^Full name/).fill('Form Tester');
-  await page.getByLabel(/^Email/).fill('form@example.com');
+  await page.getByLabel(/^Email/).fill(email);
   await page.getByLabel(/^Phone/).fill('+91 00000 00003');
   await page.getByLabel(/^Website/).fill('example.org');
   await page.getByLabel(/^Required service/).selectOption('Branding');
   await page.getByLabel(/^Message/).fill('A message from the test.');
   await send.click();
   await expect(page.getByLabel(/^Full name/)).toHaveValue('');
-  const { data } = await db.from('enquiries').select('name, website, service, status').eq('email', 'form@example.com');
+  const { data } = await db.from('enquiries').select('name, website, service, status').eq('email', email);
   expect(data).toEqual([{ name: 'Form Tester', website: 'example.org', service: 'Branding', status: 'new' }]);
   expect(errors.filter((e) => !e.includes('422'))).toEqual([]); // the browser logs the refused first attempt
 });

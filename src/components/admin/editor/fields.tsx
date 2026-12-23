@@ -10,7 +10,8 @@ import { Icon, button, iconButton, inputStyle, type IconName } from '../ui';
 // answer that arrives late (an upload, for example) never overwrites newer typing.
 export type Change = (previous: unknown) => unknown;
 type Update = (change: Change) => void;
-type ControlProps<K extends Field['kind'] = Field['kind']> = { field: Extract<Field, { kind: K }>; value: unknown; update: Update; path: string };
+// "quiet" hides the label from view, where the line above already says the same.
+type ControlProps<K extends Field['kind'] = Field['kind']> = { field: Extract<Field, { kind: K }>; value: unknown; update: Update; path: string; quiet?: boolean };
 
 export type Page = { href: string; name: string; live: boolean };
 export const EditorInfo = createContext<{ errors: ReadonlyMap<string, string>; pages: Page[] }>({ errors: new Map(), pages: [] });
@@ -19,10 +20,10 @@ type Bag = Record<string, unknown>;
 const bag = (v: unknown) => (v ?? {}) as Bag;
 const at = (update: Update, key: string): Update => (change) => update((previous) => ({ ...bag(previous), [key]: change(bag(previous)[key]) }));
 
-export function FieldList({ fields, value, update, path = '' }: { fields: Fields; value: unknown; update: Update; path?: string }) {
+export function FieldList({ fields, value, update, path = '', quiet }: { fields: Fields; value: unknown; update: Update; path?: string; quiet?: boolean }) {
   return (
     <div className="space-y-6">
-      {Object.entries(fields).map(([key, field]) => <Control key={key} field={field} value={bag(value)[key]} update={at(update, key)} path={path ? `${path}.${key}` : key} />)}
+      {Object.entries(fields).map(([key, field]) => <Control key={key} field={field} value={bag(value)[key]} update={at(update, key)} path={path ? `${path}.${key}` : key} quiet={quiet} />)}
     </div>
   );
 }
@@ -53,13 +54,16 @@ function Control(props: ControlProps) {
   }
 }
 
+const labelStyle = (quiet?: boolean) => (quiet ? 'sr-only' : 'mb-1.5 block font-semibold');
+const Required = ({ field }: { field: Field }) => field.required && <span className="font-normal text-muted"> (required)</span>;
+
 /* ---------- label, help and error around a control ---------- */
-function Labelled({ field, path, note, error, children }: { field: Field; path: string; note?: ReactNode; error?: string; children: (attributes: { id: string; 'aria-describedby': string; 'aria-invalid': true | undefined }) => ReactNode }) {
+function Labelled({ field, path, quiet, note, error, children }: { field: Field; path: string; quiet?: boolean; note?: ReactNode; error?: string; children: (attributes: { id: string; 'aria-describedby': string; 'aria-invalid': true | undefined }) => ReactNode }) {
   const id = useId();
   const problem = useContext(EditorInfo).errors.get(path) ?? error;
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block font-semibold">{field.label}{field.required && <span className="font-normal text-muted"> (required)</span>}</label>
+      <label htmlFor={id} className={labelStyle(quiet)}>{field.label}<Required field={field} /></label>
       {children({ id, 'aria-describedby': `${id}-note`, 'aria-invalid': problem ? true : undefined })}
       <div id={`${id}-note`} className="space-y-1 text-sm not-empty:mt-1.5">
         {problem && <p className="text-accent-text">{problem}</p>}
@@ -70,7 +74,7 @@ function Labelled({ field, path, note, error, children }: { field: Field; path: 
   );
 }
 
-function Simple({ field, value, update, path }: ControlProps<'text' | 'textarea' | 'href' | 'slug' | 'date' | 'number' | 'select'>) {
+function Simple({ field, value, update, path, quiet }: ControlProps<'text' | 'textarea' | 'href' | 'slug' | 'date' | 'number' | 'select'>) {
   const text = typeof value === 'string' ? value : '';
   const set = (next: unknown) => update(() => next);
   if (field.kind === 'select') {
@@ -99,7 +103,7 @@ function Simple({ field, value, update, path }: ControlProps<'text' | 'textarea'
   }
   const error = field.kind === 'slug' && text && !SLUG.test(text) ? 'Use lower-case letters, numbers and hyphens.' : field.kind === 'href' && text && !safeHref(text) ? BAD_ADDRESS : undefined;
   return (
-    <Labelled field={field} path={path} note={note} error={error}>
+    <Labelled field={field} path={path} quiet={quiet} note={note} error={error}>
       {(a) => (
         <>
           <input
@@ -141,7 +145,7 @@ function tidyAddress(address: string): string {
   return /^[\w-]+(\.[\w-]+)+([/?#]\S*)?$/.test(a) ? `https://${a}` : a;
 }
 
-function LinkControl({ field, value, update, path }: ControlProps<'link'>) {
+function LinkControl({ field, value, update, path, quiet }: ControlProps<'link'>) {
   const id = useId();
   const { errors, pages } = useContext(EditorInfo);
   const { label = '', href = '' } = (value ?? {}) as LinkValue;
@@ -150,7 +154,7 @@ function LinkControl({ field, value, update, path }: ControlProps<'link'>) {
   const set = (key: keyof LinkValue, next: string) => at(update, key)(() => next);
   return (
     <fieldset>
-      <legend className="mb-1.5 font-semibold">{field.label}{field.required && <span className="font-normal text-muted"> (required)</span>}</legend>
+      <legend className={labelStyle(quiet)}>{field.label}<Required field={field} /></legend>
       <div className="grid grid-cols-2 gap-2">
         <label className="text-sm text-muted">Text<input value={label} maxLength={60} onChange={(e) => set('label', e.target.value)} className={`${inputStyle} mt-1 text-ink`} /></label>
         <label className="text-sm text-muted">Address<input value={href} maxLength={500} list={`${id}-pages`} aria-invalid={problem ? true : undefined} aria-describedby={`${id}-note`} onChange={(e) => set('href', e.target.value)} onBlur={() => at(update, 'href')((v) => tidyAddress(String(v ?? '')))} className={`${inputStyle} mt-1 text-ink`} /></label>
@@ -166,7 +170,7 @@ function LinkControl({ field, value, update, path }: ControlProps<'link'>) {
 }
 
 /* ---------- images and videos ---------- */
-function MediaControl({ field, value, update, path }: ControlProps<'image' | 'video'>) {
+function MediaControl({ field, value, update, path, quiet }: ControlProps<'image' | 'video'>) {
   const id = useId();
   const media = useMedia();
   const error = useContext(EditorInfo).errors.get(path);
@@ -177,7 +181,7 @@ function MediaControl({ field, value, update, path }: ControlProps<'image' | 'vi
   };
   return (
     <fieldset>
-      <legend className="mb-1.5 font-semibold">{field.label}{field.required && <span className="font-normal text-muted"> (required)</span>}</legend>
+      <legend className={labelStyle(quiet)}>{field.label}<Required field={field} /></legend>
       <div className="flex items-center gap-4">
         {file && <Thumbnail path={file.path} base={media.base} className="aspect-4/3 w-32 rounded-md" />}
         <div className="flex flex-wrap gap-2">
@@ -226,7 +230,7 @@ function ListControl({ field, value, update, path }: ControlProps<'list'>) {
           const here = `${path}.${i}`;
           const name = firstText(item) || `${field.item} ${i + 1}`;
           const wrong = [...errors.keys()].some((k) => k.startsWith(`${here}.`));
-          const fields = <FieldList fields={field.of} value={item} update={(change) => list((all) => all.map((x, k) => (k === i ? (change(x) as Bag) : x)))} path={here} />;
+          const fields = <FieldList fields={field.of} value={item} update={(change) => list((all) => all.map((x, k) => (k === i ? (change(x) as Bag) : x)))} path={here} quiet={single} />;
           return (
             <li key={i} className={`rounded-lg border bg-white ${wrong ? 'border-accent-fill' : 'border-black/15'}`}>
               <div className="flex items-center gap-0.5 py-1 pr-1 pl-3">
