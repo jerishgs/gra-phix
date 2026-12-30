@@ -3,7 +3,7 @@ import { mediaUrl } from '@/lib/media-url';
 import type { Block, BlockType } from '../blocks';
 import type { Service } from '../collections';
 import type { Globals } from '../documents';
-import { Button, Heading, Intro, Picture, RichText, Section, TextLink, below, headlineSize, isFilled, type Level } from './parts';
+import { Backdrop, Button, Frame, Heading, Intro, Picture, RichText, Section, TextLink, below, headlineSize, isFilled, number, type Level } from './parts';
 
 export type Context = { draft: boolean; globals: Globals; service?: Service };
 export type BlockProps<T extends BlockType> = { block: Block<T>; level: Level; ctx: Context };
@@ -14,31 +14,18 @@ export function Hero({ block, level, ctx }: BlockProps<'hero'>) {
   const cover = layout === 'cover' && (image ?? video);
   const split = layout === 'split' && image;
   const center = align === 'center' && !split;
-  const labels = ctx.globals.labels;
-
-  const backdrop = cover && (
-    <div className="absolute inset-0">
-      {video ? (
-        <LoopVideo src={mediaUrl(video.path)} poster={image ? mediaUrl(image.path) : undefined} className="size-full object-cover" playLabel={labels.play} pauseLabel={labels.pause} />
-      ) : (
-        image && <Picture image={image} sizes="100vw" className="size-full object-cover" preload />
-      )}
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/85 via-black/50 to-black/40" />
-    </div>
-  );
-
   return (
-    <Section block={block} backdrop={backdrop || undefined} dark={Boolean(cover)}>
+    <Section block={block} dark={Boolean(cover)} backdrop={cover && <Backdrop image={image} video={video} settings={block.settings} labels={ctx.globals.labels} preload={level === 1} />}>
       <div className={split ? 'grid gap-12 lg:grid-cols-12 lg:items-center' : ''}>
-        <div className={split ? 'lg:col-span-7' : `grid gap-8 lg:gap-14 ${center ? 'justify-items-center' : 'lg:grid-cols-12'}`}>
-          <div className={center || split ? '' : 'lg:col-span-12'}>
+        <div className={split ? 'lg:col-span-7' : `grid gap-8 ${center ? 'justify-items-center' : cover ? 'md:gap-10' : 'lg:grid-cols-12 lg:gap-14'}`}>
+          <div className={center || split || cover ? '' : 'lg:col-span-12'}>
             {label && <p className="t-label mb-6">{label}</p>}
-            <Heading level={level} className={split ? 't-h1' : headlineSize(title)}>{title}</Heading>
+            <Heading level={level} className={`${split ? 't-h1' : headlineSize(title)} ${cover ? 'max-w-[11em]' : ''}`}>{title}</Heading>
           </div>
-          <div className={center ? 'max-w-2xl' : split ? 'mt-8 max-w-xl' : 'lg:col-span-6 lg:col-start-7'}>
+          <div className={center ? 'max-w-2xl' : split ? 'mt-8 max-w-xl' : cover ? 'max-w-lg' : 'lg:col-span-6 lg:col-start-7'}>
             {text && <p className="t-lead">{text}</p>}
             {(isFilled(primary) || isFilled(secondary)) && (
-              <div className={`mt-9 flex flex-wrap gap-4 ${center ? 'justify-center' : ''}`}>
+              <div className={`mt-8 flex flex-wrap gap-3 sm:gap-4 ${center ? 'justify-center' : ''}`}>
                 <Button link={primary} />
                 <Button link={secondary} outline />
               </div>
@@ -59,14 +46,16 @@ export function Statement({ block, level }: BlockProps<'statement'>) {
   return (
     <Section block={block}>
       <div className={`grid gap-10 ${center ? 'justify-items-center' : `lg:grid-cols-12 ${beside ? 'lg:items-end' : 'lg:gap-y-20'}`}`}>
-        <div className={center ? 'max-w-5xl' : beside ? 'lg:col-span-7' : 'lg:col-span-11'}>
+        <div className={center ? 'max-w-5xl' : beside ? 'lg:col-span-7' : 'lg:col-span-12'}>
           {label && <p className="t-label mb-6">{label}</p>}
-          <Heading level={level} className={beside ? 't-h2' : 't-h1'}>{title}</Heading>
+          {/* The words light up while the section is scrolled into place. */}
+          <Heading level={level} className={beside ? 't-h2' : headlineSize(title, 48)}><span className="lit">{title}</span></Heading>
         </div>
         {(text || isFilled(link)) && (
-          <div className={`space-y-7 ${center ? 'max-w-2xl' : beside ? 'lg:col-span-4 lg:col-start-9' : 'lg:col-span-5 lg:col-start-7'}`}>
+          <div className={`${center ? 'max-w-2xl' : beside ? 'lg:col-span-4 lg:col-start-9' : 'lg:col-span-5 lg:col-start-8'}`}>
+            <span aria-hidden className="accent-line"><Marker /></span>
             {text && <p className="t-lead">{text}</p>}
-            <TextLink link={link} />
+            <p className="mt-7 empty:hidden"><TextLink link={link} /></p>
           </div>
         )}
       </div>
@@ -76,7 +65,6 @@ export function Statement({ block, level }: BlockProps<'statement'>) {
 
 export function Split({ block, level }: BlockProps<'split'>) {
   const { label, title, text, link, image } = block.data;
-  const left = block.settings.imageSide === 'left';
   const heading = (
     <>
       {label && <p className="t-label mb-5">{label}</p>}
@@ -101,10 +89,10 @@ export function Split({ block, level }: BlockProps<'split'>) {
     );
   }
   return (
-    <Section block={block}>
-      <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-        <Picture image={image} sizes="(min-width: 64rem) 50vw, 100vw" className={`h-auto w-full lg:col-span-6 ${left ? '' : 'lg:order-last'}`} />
-        <div className={`lg:col-span-5 ${left ? 'lg:col-start-8' : ''}`}>
+    <Section block={block} flush>
+      <div className="split" data-side={block.settings.imageSide}>
+        <Frame image={image} sizes="(min-width: 64rem) 55vw, 115vw" drift />
+        <div className="split-text">
           {heading}
           <div className="mt-8">{body}</div>
         </div>
@@ -121,7 +109,7 @@ export function WideImage({ block }: BlockProps<'image'>) {
   return (
     <Section block={block} flush={full}>
       <figure>
-        <Picture image={image} sizes={full ? '100vw' : '(min-width: 88rem) 82rem, 100vw'} className="h-auto w-full" />
+        <span className="frame"><Picture image={image} sizes={full ? '100vw' : '(min-width: 104rem) 96rem, 100vw'} className="h-auto w-full" /></span>
         {note}
       </figure>
     </Section>
@@ -180,12 +168,28 @@ export function Features({ block, level }: BlockProps<'features'>) {
 }
 
 // The marker is the diamond from the "i" in the GRAPHIX_ logo.
-const Marker = () => <span aria-hidden className="block size-3.5 rotate-45 bg-accent in-data-[bg=red]:bg-white" />;
+const Marker = () => <span aria-hidden className="marker" />;
 
 export function Process({ block, level }: BlockProps<'process'>) {
   const { steps, ...intro } = block.data;
   const { layout, align } = block.settings;
   const item = below(intro.title, level);
+  if (layout === 'journey') {
+    return (
+      <Section block={block}>
+        <Intro data={intro} level={level} center={align === 'center'} />
+        <ol className="journey">
+          {steps.map((step, i) => (
+            <li key={i}>
+              <span aria-hidden className="journey-line"><Marker /></span>
+              <Heading level={item} className="journey-word">{step.title}</Heading>
+              <p className="journey-text"><strong className="mr-3 text-accent-text tabular-nums">{number(i)}</strong>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+    );
+  }
   const down = layout === 'down';
   return (
     <Section block={block}>
@@ -208,15 +212,16 @@ export function CallToAction({ block, level, ctx }: BlockProps<'cta'>) {
   const title = block.data.title || shared.title;
   const text = block.data.text || shared.text;
   const link = isFilled(block.data.link) ? block.data.link : shared.link;
+  const image = block.data.image ?? shared.image;
   const center = block.settings.align === 'center';
   if (!title) return null;
   return (
-    <Section block={block}>
-      <div className={`grid gap-10 ${center ? 'justify-items-center' : 'lg:grid-cols-12 lg:gap-y-16'}`}>
-        <Heading level={level} className={`${headlineSize(title)} ${center ? 'max-w-5xl' : 'lg:col-span-11'}`}>{title}</Heading>
-        <div className={center ? 'max-w-2xl' : 'lg:col-span-5 lg:col-start-7'}>
+    <Section block={block} dark={Boolean(image)} backdrop={image && <Backdrop image={image} settings={block.settings} labels={ctx.globals.labels} />}>
+      <div className={`grid gap-10 ${center ? 'justify-items-center' : image ? '' : 'lg:grid-cols-12 lg:gap-y-16'}`}>
+        <Heading level={level} className={`${headlineSize(title, 36)} ${center ? 'max-w-5xl' : image ? 'max-w-[8em]' : 'lg:col-span-11'}`}>{title}</Heading>
+        <div className={center ? 'max-w-2xl' : image ? 'max-w-lg' : 'lg:col-span-5 lg:col-start-7'}>
           {text && <p className="t-lead">{text}</p>}
-          <p className="mt-9 empty:hidden"><Button link={link} /></p>
+          <p className="mt-8 empty:hidden"><Button link={link} /></p>
         </div>
       </div>
     </Section>

@@ -49,6 +49,7 @@ alter table public.projects
   add column industry text not null default '',
   add column overview text not null default '',
   add column cover jsonb,
+  add column video jsonb,
   add column gallery jsonb not null default '[]'::jsonb,
   add column seo jsonb not null default '{}'::jsonb;
 alter table public.posts

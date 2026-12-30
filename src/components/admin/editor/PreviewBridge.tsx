@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import type { ToEditor, ToPreview } from './Preview';
+import { previewOf, type ToEditor, type ToPreview } from './Preview';
 
 const ROOT = '/admin/preview';
 
@@ -19,8 +19,10 @@ export default function PreviewBridge() {
     const onMessage = (event: MessageEvent<ToPreview>) => {
       if (event.origin !== window.location.origin || event.source !== window.parent) return;
       const { type, path, id } = event.data;
-      const page = ROOT + path.replace(/\/$/, '');
-      if (pathname !== page) router.push(page + (id ? `#${id}` : ''));
+      const page = previewOf(path);
+      // The loading screen, which plays only while a page is loaded.
+      if (page.includes('?')) { if (type === 'refresh') window.location.assign(page); }
+      else if (pathname !== page) router.push(page + (id ? `#${id}` : ''));
       else if (type === 'refresh') router.refresh();
       else if (id) show(id);
     };

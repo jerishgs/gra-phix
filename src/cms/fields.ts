@@ -1,3 +1,5 @@
+import { isArtwork } from './artwork.ts';
+
 // Field definitions. One description of each editable field drives three things: the form
 // control in the admin, what the server accepts, and the TypeScript type the page receives.
 
@@ -41,7 +43,8 @@ export type Values<F> = { -readonly [K in keyof F]: ValueOf<F[K]> };
 
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-export const MEDIA_PATH = /^\d{4}\/[0-9a-f-]{36}\.(jpg|png|webp|avif|gif|svg|mp4|webm)$/;
+export const UPLOAD_PATH = /^\d{4}\/[0-9a-f-]{36}\.(jpg|png|webp|avif|gif|svg|mp4|webm)$/;
+export const isMediaPath = (path: string) => UPLOAD_PATH.test(path) || isArtwork(path);
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const MAX = { text: 200, textarea: 1000, richtext: 50_000, href: 500, slug: 120, date: 10 } as const;
 
@@ -73,7 +76,7 @@ export function safeHref(input: unknown): string {
 export function cleanMedia(input: unknown): ImageValue | null {
   const v = record(input);
   const size = (n: unknown) => Math.min(20_000, Math.max(1, Math.round(Number(n)) || 1));
-  if (typeof v.id !== 'string' || !UUID.test(v.id) || typeof v.path !== 'string' || !MEDIA_PATH.test(v.path)) return null;
+  if (typeof v.id !== 'string' || !UUID.test(v.id) || typeof v.path !== 'string' || !isMediaPath(v.path)) return null;
   return { id: v.id, path: v.path, alt: cleanText(v.alt, 300, false), width: size(v.width), height: size(v.height) };
 }
 

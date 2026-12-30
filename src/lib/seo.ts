@@ -61,7 +61,7 @@ export const articleData = (globals: Globals, a: { title: string; excerpt: strin
   '@type': 'Article',
   headline: a.title,
   description: a.excerpt,
-  image: a.cover ? mediaUrl(a.cover.path) : undefined,
+  image: a.cover ? new URL(mediaUrl(a.cover.path), SITE_URL).href : undefined,
   datePublished: a.published_at,
   dateModified: a.updated_at,
   author: a.author ? { '@type': 'Person', name: a.author } : organisation(globals),

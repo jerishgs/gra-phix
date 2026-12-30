@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { finishUploadAction, listMediaAction, prepareUploadAction } from '@/app/admin/content-actions';
+import { fileUrl } from '@/cms/artwork';
 import type { ImageValue } from '@/cms/fields';
 import { fileProblem, kindOf, typesOf, type MediaItem, type MediaKind } from '@/cms/media-types';
 import { Icon, iconButton, inputStyle, primary } from './ui';
@@ -67,7 +68,7 @@ async function upload(file: File, kind: MediaKind | undefined, onProgress: (perc
 
 /* ---------- library ---------- */
 export function Thumbnail({ path, base, className = '' }: { path: string; base: string; className?: string }) {
-  const src = base + path;
+  const src = fileUrl(base, path);
   if (/\.(mp4|webm)$/.test(path)) return <video src={`${src}#t=0.1`} preload="metadata" muted className={`bg-ink object-contain ${className}`} />;
   // A grey that shows both black and white logos.
   return <Image src={src} alt="" width={240} height={180} className={`bg-[#a9a9a9] object-contain ${className}`} />;

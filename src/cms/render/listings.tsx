@@ -1,15 +1,15 @@
+import type { CSSProperties } from 'react';
 import CategoryFilter from '@/components/CategoryFilter';
 import SmartLink from '@/components/SmartLink';
 import { listed, type PostSummary } from '@/lib/content';
 import type { Project, Service } from '../collections';
 import type { Globals } from '../documents';
 import type { BlockProps } from './content';
-import { Heading, Intro, Picture, RichText, Section, below, formatDate, type Level } from './parts';
+import { Backdrop, Frame, Heading, Intro, Picture, RichText, Section, below, formatDate, headlineSize, number, type Level } from './parts';
 
 type Labels = Globals['labels'];
 
 /* ---------- services ---------- */
-const number = (i: number) => String(i + 1).padStart(2, '0');
 const PANELS = ['bg-ink text-white', 'bg-accent-fill text-white', 'bg-ink-2 text-white'];
 
 export async function Services({ block, level, ctx }: BlockProps<'services'>) {
@@ -18,6 +18,16 @@ export async function Services({ block, level, ctx }: BlockProps<'services'>) {
   const { layout, align } = block.settings;
   const item = below(block.data.title, level);
   const label = ctx.globals.labels.service;
+  if (layout === 'stage') {
+    return (
+      <Section block={block} flush>
+        <div className="stage" style={{ '--n': services.length } as CSSProperties}>
+          <div className="stage-intro"><Intro data={block.data} level={level} stacked /></div>
+          <ServiceStage services={services} level={item} label={label} />
+        </div>
+      </Section>
+    );
+  }
   return (
     <Section block={block}>
       <Intro data={block.data} level={level} center={align === 'center'} />
@@ -25,6 +35,28 @@ export async function Services({ block, level, ctx }: BlockProps<'services'>) {
       {layout === 'panels' && <ServicePanels services={services} level={item} label={label} />}
       {layout === 'grid' && <ServiceGrid services={services} level={item} label={label} />}
     </Section>
+  );
+}
+
+// The pictures lie on top of each other and stay in view while the list moves past them.
+// Motion.tsx marks the service that has been reached or is pointed at.
+function ServiceStage({ services, level, label }: { services: Service[]; level: Level; label: string }) {
+  return (
+    <ul>
+      {services.map((s, i) => (
+        <li key={s.id} style={{ '--i': i } as CSSProperties}>
+          <span className="stage-picture">
+            {s.image ? <Picture image={s.image} sizes="(min-width: 64rem) 50vw, 100vw" className="wipe" /> : <span aria-hidden className={`wipe ${PANELS[i % 3]}`} />}
+          </span>
+          <SmartLink href={`/services/${s.slug}`} className="stage-text group" data-item>
+            <span className="stage-number">{number(i)}</span>
+            <Heading level={level} className="t-h2">{s.title}</Heading>
+            <span className="t-lead mt-4 block max-w-md">{s.summary}</span>
+            {label && <span className="mt-6 block"><span className="link">{label}</span></span>}
+          </SmartLink>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -50,9 +82,9 @@ function ServicePanels({ services, level, label }: { services: Service[]; level:
     <ul className="space-y-16 text-left lg:space-y-28">
       {services.map((s, i) => (
         <li key={s.id} className="grid gap-8 lg:grid-cols-12 lg:items-center">
-          <div className={`relative flex aspect-4/3 items-end overflow-hidden lg:col-span-7 ${i % 2 ? 'lg:order-last lg:col-start-6' : ''} ${s.image ? '' : PANELS[i % 3]}`}>
+          <div className={`relative flex aspect-4/3 items-end overflow-clip lg:col-span-7 ${i % 2 ? 'lg:order-last lg:col-start-6' : ''} ${s.image ? '' : PANELS[i % 3]}`}>
             {s.image ? (
-              <Picture image={s.image} sizes="(min-width: 64rem) 58vw, 100vw" className="size-full object-cover" />
+              <Frame image={s.image} sizes="(min-width: 64rem) 58vw, 100vw" className="size-full" />
             ) : (
               <span aria-hidden className="-mb-[0.14em] ml-[0.06em] text-[clamp(9rem,28vw,26rem)] leading-none font-extrabold tracking-tighter">{number(i)}</span>
             )}
@@ -99,17 +131,18 @@ export async function Projects({ block, level, ctx }: BlockProps<'projects'>) {
   const { show, align } = block.settings;
   const { labels } = ctx.globals;
   const item = below(intro.title, level);
+  if (projects.length > 0 && show === 'featured') {
+    return (
+      <Section block={block} flush>
+        <div className="container-page pt-section"><Intro data={intro} level={level} center={align === 'center'} /></div>
+        <ul>{projects.slice(0, 4).map((p) => <ProjectPanel key={p.id} project={p} level={item} labels={labels} />)}</ul>
+      </Section>
+    );
+  }
   return (
     <Section block={block}>
       <Intro data={intro} level={level} center={align === 'center'} />
       {!projects.length && <RichText text={empty} level={item} className="t-lead max-w-2xl" />}
-      {projects.length > 0 && show === 'featured' && (
-        <ul className="space-y-16 text-left lg:space-y-28">
-          {projects.slice(0, 4).map((p, i) => (
-            <li key={p.id}><ProjectPanel project={p} level={item} label={labels.project} flip={i % 2 === 1} /></li>
-          ))}
-        </ul>
-      )}
       {projects.length > 0 && show === 'all' && (
         <CategoryFilter
           items={projects.map((p) => ({ key: p.id, category: p.category, node: <ProjectCard project={p} level={item} label={labels.project} /> }))}
@@ -127,24 +160,33 @@ function ProjectVisual({ project, sizes }: { project: Project; sizes: string }) 
   return <Picture image={project.cover} sizes={sizes} className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" />;
 }
 
-function ProjectPanel({ project: p, level, label, flip }: { project: Project; level: Level; label: string; flip: boolean }) {
+// One project per screen. Each panel stays in place while the next one moves over it, if it fits
+// the screen (Motion.tsx checks that).
+function ProjectPanel({ project: p, level, labels }: { project: Project; level: Level; labels: Labels }) {
   return (
-    <SmartLink href={`/portfolio/${p.slug}`} className="group grid gap-7 lg:grid-cols-12 lg:items-end">
-      <span className={`block aspect-16/10 overflow-hidden lg:col-span-8 ${flip ? 'lg:order-last' : ''}`}><ProjectVisual project={p} sizes="(min-width: 64rem) 66vw, 100vw" /></span>
-      <span className="block lg:col-span-4">
-        <span className="block font-semibold text-soft">{[p.category, p.industry].filter(Boolean).join(', ')}</span>
-        <Heading level={level} className="t-h2 mt-3">{p.title}</Heading>
-        <span className="mt-4 block text-soft">{p.summary}</span>
-        {label && <span className="mt-7 block"><span className="link">{label}</span></span>}
-      </span>
-    </SmartLink>
+    <li className="section panel" data-bg="black" data-pin>
+      {(p.cover || p.video) && <Backdrop image={p.cover} video={p.video} settings={{ shade: 'panel', focus: 'center' }} labels={labels} />}
+      <SmartLink href={`/portfolio/${p.slug}`} className="group panel-link" data-cursor>
+        <span className="container-page relative grid items-end gap-x-8 gap-y-5 lg:grid-cols-12">
+          <span className="block lg:col-span-8">
+            <span className="panel-label">{[p.category, p.industry].filter(Boolean).map((text) => <span key={text}>{text}</span>)}</span>
+            <Heading level={level} className={`${headlineSize(p.title, 26)} mt-5`}>{p.title}</Heading>
+          </span>
+          <span className="block lg:col-span-4">
+            <span className="t-lead block">{p.summary}</span>
+            {labels.project && <span className="mt-6 block"><span className="link">{labels.project}</span></span>}
+          </span>
+        </span>
+        <span aria-hidden className="cursor" />
+      </SmartLink>
+    </li>
   );
 }
 
 function ProjectCard({ project: p, level, label }: { project: Project; level: Level; label: string }) {
   return (
     <SmartLink href={`/portfolio/${p.slug}`} className="group block">
-      <span className="block h-[clamp(16rem,34vw,32rem)] overflow-hidden"><ProjectVisual project={p} sizes="(min-width: 64rem) 58vw, 100vw" /></span>
+      <span className="frame h-[clamp(16rem,34vw,32rem)]"><ProjectVisual project={p} sizes="(min-width: 64rem) 58vw, 100vw" /></span>
       <span className="mt-5 block font-semibold text-soft">{p.category}</span>
       <Heading level={level} className="t-h3 mt-1">{p.title}</Heading>
       <span className="mt-2 block max-w-xl text-soft">{p.summary}</span>
@@ -191,7 +233,7 @@ function ArticleCard({ post: p, level, label }: { post: PostSummary; level: Leve
   return (
     <SmartLink href={`/insights/${p.slug}`} className="article group block border-t-2 border-fg pt-5">
       {p.cover && (
-        <span className="mb-6 block aspect-16/10 overflow-hidden">
+        <span className="frame mb-6 aspect-16/10">
           <Picture image={p.cover} sizes="(min-width: 64rem) 58vw, 100vw" className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" />
         </span>
       )}
@@ -226,11 +268,11 @@ export function Stats({ block, level, ctx }: BlockProps<'stats'>) {
   return (
     <Section block={block}>
       <Intro data={block.data} level={level} center={block.settings.align === 'center'} />
-      <ul className={`grid gap-x-8 gap-y-14 sm:grid-cols-2 ${stats.length % 3 === 0 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
+      <ul className="figures" data-many={stats.length > 2 || undefined}>
         {stats.map((s, i) => (
-          <li key={i} className="border-t-2 border-fg pt-6">
-            <strong className="block text-[clamp(3.5rem,8vw,8rem)] leading-none font-extrabold tracking-tighter">{s.value}</strong>
-            <span className="mt-4 block text-soft">{s.label}</span>
+          <li key={i}>
+            <strong className="t-figure" style={{ '--chars': s.value.length } as CSSProperties}>{s.value}</strong>
+            <span className="mt-3 block max-w-64 text-(length:--text-lead) text-soft">{s.label}</span>
           </li>
         ))}
       </ul>

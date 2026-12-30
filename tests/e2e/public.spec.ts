@@ -70,9 +70,11 @@ test('the sitemap lists published pages only', async ({ request }) => {
 test('an enquiry is checked and recorded', async ({ page }) => {
   const errors = watch(page);
   const email = `form-${Date.now()}@example.com`;
-  await page.setExtraHTTPHeaders({ 'x-forwarded-for': '203.0.113.7' });
+  await page.setExtraHTTPHeaders({ 'x-forwarded-for': `203.0.113.${Date.now() % 250}` }); // a new sender each time, because of the limit per sender
   await page.goto('/contact');
-  await page.waitForTimeout(2100); // the form ignores robots, which answer at once
+  // The form ignores robots, which answer at once. Its clock starts when the page has come alive.
+  await page.waitForFunction(() => Object.keys(document.querySelector('main form')!).some((key) => key.startsWith('__react')));
+  await page.waitForTimeout(2500);
   const send = page.getByRole('main').locator('button[type="submit"]');
   await send.click();
   await expect(page.getByText('Please correct the highlighted fields.')).toBeVisible();

@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { expect, type Page } from '@playwright/test';
 
@@ -42,6 +42,21 @@ export async function publish(page: Page) {
 }
 
 export const html = async (page: Page, path: string) => (await page.request.get(path)).text();
+
+// A page as visitors get it, once it contains the text. Publishing refreshes every page at once;
+// only a page that is being built at that moment follows some seconds later. Here that happens
+// often, because the tests publish side by side.
+export async function refreshed(page: Page, path: string, text: string) {
+  let source = '';
+  await expect.poll(async () => (source = await html(page, path)), `${path} shows "${text}"`).toContain(text);
+  return source;
+}
+
+// Holds up every page that lists articles, as a slow database would.
+export function holdArticles(seconds: number) {
+  const [container] = execFileSync('docker', ['ps', '--filter', 'name=supabase_db_', '--format', '{{.Names}}'], { encoding: 'utf8' }).split('\n');
+  spawn('docker', ['exec', container, 'psql', '-U', 'postgres', '-c', `begin; lock table public.posts in access exclusive mode; select pg_sleep(${seconds}); commit;`]);
+}
 
 // The page's outline is fine when no heading is empty and none is more than one level below the last.
 export function outlineProblems(source: string): string[] {

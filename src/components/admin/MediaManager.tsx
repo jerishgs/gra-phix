@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { deleteMediaAction, setAltTextAction } from '@/app/admin/content-actions';
+import { isArtwork } from '@/cms/artwork';
 import type { MediaItem } from '@/cms/media-types';
 import { MediaBrowser, Thumbnail } from './MediaLibrary';
 import { Icon, button, danger, inputStyle } from './ui';
@@ -46,12 +47,18 @@ function Details({ item, base, onChange, onDelete }: { item: MediaItem; base: st
         <h2 className="font-bold break-words">{item.name}</h2>
         <p className="text-sm text-muted">{item.width} × {item.height} pixels, {item.size < 1e6 ? `${Math.max(1, Math.round(item.size / 1e3))} KB` : `${(item.size / 1e6).toFixed(1)} MB`}</p>
       </div>
-      <form action={() => run(() => setAltTextAction(item.id, alt), () => { onChange(alt); setMessage('Saved.'); })}>
-        <label className="block text-sm font-semibold">Alternative text<input value={alt} maxLength={300} onChange={(e) => setAlt(e.target.value)} className={`${inputStyle} mt-1.5 font-normal`} /></label>
-        <p className="mt-1.5 mb-3 text-sm text-muted">Filled in for you the next time you use this file. Places that already use it keep their own text.</p>
-        <button type="submit" disabled={busy || alt === item.alt} className={button}>Save</button>
-      </form>
-      <button type="button" disabled={busy} onClick={() => { if (window.confirm(`Delete “${item.name}”? This cannot be undone.`)) void run(() => deleteMediaAction(item.id), onDelete); }} className={danger}><Icon name="trash" className="size-4" />Delete</button>
+      {isArtwork(item.path) ? (
+        <p className="text-sm text-muted">Made for this website and always available. It cannot be changed or deleted here.</p>
+      ) : (
+        <>
+          <form action={() => run(() => setAltTextAction(item.id, alt), () => { onChange(alt); setMessage('Saved.'); })}>
+            <label className="block text-sm font-semibold">Alternative text<input value={alt} maxLength={300} onChange={(e) => setAlt(e.target.value)} className={`${inputStyle} mt-1.5 font-normal`} /></label>
+            <p className="mt-1.5 mb-3 text-sm text-muted">Filled in for you the next time you use this file. Places that already use it keep their own text.</p>
+            <button type="submit" disabled={busy || alt === item.alt} className={button}>Save</button>
+          </form>
+          <button type="button" disabled={busy} onClick={() => { if (window.confirm(`Delete “${item.name}”? This cannot be undone.`)) void run(() => deleteMediaAction(item.id), onDelete); }} className={danger}><Icon name="trash" className="size-4" />Delete</button>
+        </>
+      )}
       <p role="status" className="text-sm">{message}</p>
     </section>
   );

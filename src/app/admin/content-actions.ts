@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
 import { COLLECTIONS, isCollection } from '@/cms/collections';
 import { fileProblem, type MediaItem, type MediaKind } from '@/cms/media-types';
 import { createRecord, deleteRecord, discardChanges, publishDocument, saveDraft, unpublishRecord, type EditorDocument, type WriteResult } from '@/cms/store';
@@ -36,7 +37,17 @@ async function asAdmin<T>(run: (adminId: string) => Promise<Reply<T>>): Promise<
 }
 
 const reply = (r: WriteResult): Reply<{ document: EditorDocument }> => (r.ok ? r : { ok: false, message: REASONS[r.reason] });
-const updateSite = () => revalidatePath('/', 'layout');
+
+// Every page is built again on its next visit. One that is being built right now was started with
+// the old content and would be stored as if it were new, so all are refreshed once more when such
+// a build has ended.
+function updateSite() {
+  revalidatePath('/', 'layout');
+  after(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    revalidatePath('/', 'layout');
+  });
+}
 
 /* ---------- editor ---------- */
 export async function saveDraftAction(key: string, version: number, content: unknown) {

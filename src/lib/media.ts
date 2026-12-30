@@ -2,7 +2,8 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { COLLECTIONS, type CollectionName } from '@/cms/collections';
 import { GLOBALS, PAGES, parseKey } from '@/cms/documents';
-import { MEDIA_PATH, cleanMedia } from '@/cms/fields';
+import { ARTWORK } from '@/cms/artwork';
+import { UPLOAD_PATH, cleanMedia } from '@/cms/fields';
 import { MEDIA_TYPES, kindOf, type MediaItem, type MediaKind } from '@/cms/media-types';
 import { check, db, many, one } from './db';
 
@@ -19,7 +20,7 @@ export async function prepareUpload(mime: string): Promise<{ path: string; url: 
 
 // Adds an uploaded file to the library, after checking that it really arrived.
 export async function finishUpload(file: { path: string; name: string; width: number; height: number }, adminId: string): Promise<MediaItem | null> {
-  if (!MEDIA_PATH.test(file.path)) return null;
+  if (!UPLOAD_PATH.test(file.path)) return null;
   const { data: info } = await bucket().info(file.path);
   const mime = info?.contentType ?? '';
   if (!info || !file.path.endsWith(`.${MEDIA_TYPES[mime]}`)) return null;
@@ -33,7 +34,8 @@ export async function listMedia(kind?: MediaKind, search = ''): Promise<MediaIte
   if (kind) q = q.eq('kind', kind);
   const s = search.replace(/[%_,()"\\]/g, ' ').trim().slice(0, 100);
   if (s) q = q.or(`name.ilike.%${s}%,alt.ilike.%${s}%`);
-  return many<MediaItem>(await q);
+  const matches = (a: MediaItem) => (!kind || a.kind === kind) && `${a.name}\n${a.alt}`.toLowerCase().includes(s.toLowerCase());
+  return [...many<MediaItem>(await q), ...ARTWORK.filter(matches)];
 }
 
 export async function setAltText(id: string, alt: string): Promise<void> {

@@ -28,11 +28,22 @@ const small = (label: string) => ({ kind: 'text', label, max: 60 }) as const;
 export const GLOBALS = {
   header: {
     name: 'Header and navigation',
-    about: 'Logo, menu links and the button in the header.',
+    about: 'Logo, menu links, the services menu and the button in the header.',
     preview: '/',
     fields: {
       nav: links('Menu links', 'Menu link'),
       button: { kind: 'link', label: 'Header button' },
+      menu: {
+        kind: 'group',
+        label: 'Services menu',
+        of: {
+          show: { kind: 'toggle', label: 'Open a menu with the services', default: true, help: 'It belongs to the menu link that leads to /services.' },
+          title: { kind: 'text', label: 'Headline', max: 100 },
+          text: { kind: 'textarea', label: 'Text', max: 240 },
+          link: { kind: 'link', label: 'Link to all services' },
+          images: { kind: 'toggle', label: 'Show the picture of the service', default: true, help: 'On wide screens only.' },
+        },
+      },
       logoDark: { kind: 'image', label: 'Logo for light backgrounds', help: 'Leave empty to use the supplied GRAPHIX_ logo.' },
       logoLight: { kind: 'image', label: 'Logo for dark backgrounds', help: 'Leave empty to use the supplied GRAPHIX_ logo.' },
     },
@@ -116,6 +127,17 @@ export const GLOBALS = {
       title: { kind: 'text', label: 'Headline', max: 160, required: true },
       text: { kind: 'textarea', label: 'Text', max: 400 },
       link: { kind: 'link', label: 'Button', required: true },
+      image: { kind: 'image', label: 'Picture behind the text' },
+    },
+  },
+  loader: {
+    name: 'Loading screen',
+    about: 'The logo and the progress line at the start of a visit.',
+    preview: '/?loader',
+    fields: {
+      show: { kind: 'select', label: 'Show the loading screen', options: { first: 'Once per visit', always: 'Whenever the website is opened or reloaded', off: 'Never' }, help: 'It ends as soon as the page, the typeface and the first picture are ready. Moving from page to page never shows it.' },
+      text: { kind: 'text', label: 'Text', max: 40, help: 'Shown under the line. Leave empty for the logo and the line alone.' },
+      percent: { kind: 'toggle', label: 'Show the percentage', default: true },
     },
   },
   labels: {

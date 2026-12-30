@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { db, html, openEditor, outlineProblems, publish, publishButton, saved, state } from './helpers';
+import { db, holdArticles, html, openEditor, outlineProblems, publish, publishButton, refreshed, saved, state } from './helpers';
 
 test('menu links can be added, moved and removed', async ({ page }) => {
   await openEditor(page, 'global/header');
@@ -16,9 +16,11 @@ test('menu links can be added, moved and removed', async ({ page }) => {
   await link.getByLabel('Address').fill('/services/branding');
   await page.getByRole('button', { name: 'Move Branding up' }).click();
   await publish(page);
-  await page.goto('/services/branding');
   const menu = page.getByRole('navigation', { name: 'Main' }).first();
-  expect((await menu.getByRole('link').allInnerTexts()).at(-3)).toBe('Branding');
+  await expect(async () => {
+    await page.goto('/services/branding');
+    expect((await menu.getByRole('link').allInnerTexts()).at(-3)).toBe('Branding');
+  }).toPass();
   await expect(menu.getByRole('link', { name: 'Branding' })).toHaveAttribute('aria-current', 'page');
 
   // A link to something that is not on the website waits until it is.
@@ -30,16 +32,16 @@ test('menu links can be added, moved and removed', async ({ page }) => {
   await link.getByLabel('Address').fill('/services/menu-service');
   await publish(page);
   const header = async () => (await html(page, '/')).split('</header>')[0];
-  expect(await header()).not.toContain('/services/menu-service');
+  await expect.poll(header).not.toContain('/services/menu-service');
   await openEditor(page, `services/${data!.id}`);
   await publish(page);
-  expect(await header()).toContain('/services/menu-service');
+  await expect.poll(header).toContain('/services/menu-service');
   await page.getByLabel(/^Web address/).fill('moved-service');
   await publish(page);
-  expect(await header()).toContain('/services/menu-service'); // the old address still leads there
+  await expect.poll(header).toContain('/services/menu-service'); // the old address still leads there
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Services' })).toBeVisible();
-  expect(await header()).not.toContain('/services/menu-service');
+  await expect.poll(header).not.toContain('/services/menu-service');
 });
 
 test('contact details appear across the website once they are valid', async ({ page }) => {
@@ -50,15 +52,14 @@ test('contact details appear across the website once they are valid', async ({ p
   await page.getByLabel('Phone number', { exact: true }).fill('+91 00000 00000');
   await page.getByLabel('WhatsApp number', { exact: true }).fill('+91 00000 00001');
   await publish(page);
-  const contact = await html(page, '/contact');
-  expect(contact).toContain('href="tel:+910000000000"');
+  const contact = await refreshed(page, '/contact', 'href="tel:+910000000000"');
   expect(contact).toContain('href="https://wa.me/910000000001"');
 });
 
 test('statistics stay hidden until they are entered and switched on', async ({ page }) => {
-  expect(await html(page, '/about')).not.toContain('Test projects');
+  await expect.poll(() => html(page, '/about')).not.toContain('Test projects');
   await openEditor(page, 'global/stats');
-  for (const [value, label] of [['12', 'Test projects'], ['99', 'Hidden figure']]) {
+  for (const [value, label] of [['1,250,000+', 'Test projects'], ['99', 'Hidden figure']]) {
     await page.getByRole('button', { name: 'Add statistic' }).click();
     await page.getByLabel(/^Figure/).fill(value);
     await page.getByLabel(/^What it counts/).fill(label);
@@ -66,9 +67,17 @@ test('statistics stay hidden until they are entered and switched on', async ({ p
   }
   await page.getByLabel('Show on the website').uncheck();
   await publish(page);
-  const about = await html(page, '/about');
-  expect(about).toContain('Test projects');
+  const about = await refreshed(page, '/about', 'Test projects');
   expect(about).not.toContain('Hidden figure');
+  // However long, a figure stays on one line of the narrowest phone.
+  await refreshed(page, '/', 'Test projects');
+  await page.goto('/');
+  const figure = page.locator('#impact strong');
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const size = () => figure.evaluate((el) => ({ over: el.scrollWidth - el.clientWidth, lines: Math.round(el.clientHeight / parseFloat(getComputedStyle(el).fontSize)) }));
+    await expect.poll(size, `at ${width}`).toEqual({ over: 0, lines: 1 });
+  }
 });
 
 test('robots.txt is edited in the admin and cannot hide the whole site by accident', async ({ page }) => {
@@ -79,25 +88,37 @@ test('robots.txt is edited in the admin and cannot hide the whole site by accide
   await expect(page.getByText('robots.txt: these rules would hide the whole site from search engines.').first()).toBeVisible();
   await rules.fill('User-agent: *\nDisallow: /admin\nDisallow: /drafts');
   await publish(page);
-  expect(await html(page, '/robots.txt')).toBe('User-agent: *\nDisallow: /admin\nDisallow: /drafts\n\nSitemap: https://gra-phix.in/sitemap.xml\n');
+  await expect.poll(() => html(page, '/robots.txt')).toBe('User-agent: *\nDisallow: /admin\nDisallow: /drafts\n\nSitemap: https://gra-phix.in/sitemap.xml\n');
 });
 
 test('footer text and small labels', async ({ page }) => {
   await openEditor(page, 'global/footer');
-  await page.getByLabel('Agency description').fill('Footer text from the test.');
+  const text = `Footer text ${Date.now()}`;
+  await page.getByLabel('Agency description').fill(text);
   await page.getByLabel('List the services').uncheck();
   await publish(page);
-  const home = await html(page, '/');
-  const footer = home.slice(home.indexOf('<footer'), home.indexOf('</footer>'));
-  expect(footer).toContain('Footer text from the test.');
-  expect(footer).not.toContain('/services/branding');
+  const home = await refreshed(page, '/', text);
+  expect(home.slice(home.indexOf('<footer'), home.indexOf('</footer>'))).not.toContain('/services/branding');
+
+  // A page that is being built at the moment of publishing does not keep the old text.
+  holdArticles(4);
+  await page.waitForTimeout(700);
+  await page.getByLabel('Agency description').fill(`Second ${text}`);
+  await publish(page);
+  const building = html(page, '/');
+  await page.waitForTimeout(700);
+  await page.getByLabel('Agency description').fill(`Third ${text}`);
+  await publish(page);
+  await building;
+  await refreshed(page, '/', `Third ${text}`);
+
   await openEditor(page, 'global/labels');
   await page.getByLabel('Link to an article').fill('Open the article');
   await page.getByLabel('Heading above related articles').fill('');
   await saved(page);
   await expect(state(page)).toHaveText('Unpublished changes');
   await publish(page);
-  expect(await html(page, '/insights')).toContain('Open the article');
+  await expect.poll(() => html(page, '/insights')).toContain('Open the article');
   const { data } = await db.from('posts').select('slug').eq('published', true).limit(1).single();
   expect(outlineProblems(await html(page, `/insights/${data!.slug}`))).toEqual([]);
 });

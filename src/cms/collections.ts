@@ -41,6 +41,7 @@ export const COLLECTIONS = {
       project_date: { kind: 'date', label: 'Project date', help: 'Newer projects come first. The date itself is not shown.' },
       summary: { kind: 'textarea', label: 'Summary', max: 300, required: true },
       cover: { kind: 'image', label: 'Main image' },
+      video: { kind: 'video', label: 'Preview video', help: 'Plays silently instead of the main image where the project fills the screen. The image is shown until it loads.' },
       overview: paragraphs('Overview'),
       challenge: paragraphs('Challenge'),
       strategy: paragraphs('Strategy'),

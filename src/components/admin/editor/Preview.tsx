@@ -12,6 +12,9 @@ export const DEVICES = {
 } as const;
 export type Device = keyof typeof DEVICES;
 
+// The address of a page in the preview.
+export const previewOf = (path: string) => `/admin/preview${path.replace(/\/(?=\?|$)/, '')}`;
+
 export type PreviewHandle = { refresh: () => void; show: (id: string) => void };
 
 // The page in a frame with the real size of the device, scaled down to fit. Media queries and
@@ -52,7 +55,7 @@ export default function Preview({ path, device, onSelect, ref }: { path: string;
     <div ref={box} className="relative size-full overflow-hidden">
       <iframe
         ref={frame}
-        src={`/admin/preview${start.replace(/\/$/, '')}`}
+        src={previewOf(start)}
         title={`Preview, ${name.toLowerCase()} size`}
         className="absolute top-0 left-1/2 origin-top -translate-x-1/2 bg-white shadow-xl"
         style={{ width, height, transform: `scale(${scale})` }}

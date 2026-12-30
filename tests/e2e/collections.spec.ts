@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { db, html, openEditor, outlineProblems, preview, publish, publishButton, saved, state } from './helpers';
+import { db, html, openEditor, outlineProblems, preview, publish, publishButton, refreshed, saved, state } from './helpers';
 
 async function create(page: import('@playwright/test').Page, collection: string, title: string) {
   await page.goto(`/admin/${collection}`);
@@ -28,15 +28,15 @@ test('a project, from first draft to deletion', async ({ page, playwright }) => 
   expect(await status('/portfolio/harbour-cafe-co')).toBe(404);
   await publish(page);
   expect(await status('/portfolio/harbour-cafe-co')).toBe(200);
-  expect(await html(page, '/portfolio/harbour-cafe-co')).toMatch(/<ul><li>One<\/li><li>Two<\/li><\/ul>/);
-  expect(await html(page, '/portfolio')).toContain('Harbour Café');
-  expect(await html(page, '/sitemap.xml')).toContain('/portfolio/harbour-cafe-co');
+  await expect.poll(() => html(page, '/portfolio/harbour-cafe-co')).toMatch(/<ul><li>One<\/li><li>Two<\/li><\/ul>/);
+  await expect.poll(() => html(page, '/portfolio')).toContain('Harbour Café');
+  await expect.poll(() => html(page, '/sitemap.xml')).toContain('/portfolio/harbour-cafe-co');
 
   // A later change waits for publishing too.
   await page.getByLabel(/^Summary/).fill('A better summary.');
   await expect(state(page)).toHaveText('Unpublished changes');
   await expect(preview(page).getByText('A better summary.')).toBeVisible();
-  expect(await html(page, '/portfolio/harbour-cafe-co')).toContain('A test project summary.');
+  await expect.poll(() => html(page, '/portfolio/harbour-cafe-co')).toContain('A test project summary.');
   await page.goto('/admin');
   await expect(page.getByRole('link', { name: 'Harbour Café & Co.' })).toBeVisible();
   await page.getByRole('link', { name: 'Harbour Café & Co.' }).click();
@@ -48,7 +48,7 @@ test('a project, from first draft to deletion', async ({ page, playwright }) => 
   await expect.poll(() => new URL(page.frames()[1].url()).pathname).toBe('/admin/preview/portfolio/harbour-rebrand');
   const moved = await visitor.get('/portfolio/harbour-cafe-co', { maxRedirects: 0 });
   expect([moved.status(), moved.headers().location]).toEqual([308, '/portfolio/harbour-rebrand']);
-  expect(await html(page, '/portfolio/harbour-rebrand')).toContain('A better summary.');
+  await expect.poll(() => html(page, '/portfolio/harbour-rebrand')).toContain('A better summary.');
   const editor = page.url();
   await page.goto('/admin/preview/portfolio/harbour-cafe-co'); // the preview follows the address as well
   await expect(page).toHaveURL(/\/admin\/preview\/portfolio\/harbour-rebrand$/);
@@ -57,7 +57,7 @@ test('a project, from first draft to deletion', async ({ page, playwright }) => 
   await page.getByRole('button', { name: 'Take off the website' }).click();
   await expect(state(page)).toHaveText('Not published');
   expect(await status('/portfolio/harbour-rebrand')).toBe(404);
-  expect(await html(page, '/sitemap.xml')).not.toContain('harbour-rebrand');
+  await expect.poll(() => html(page, '/sitemap.xml')).not.toContain('harbour-rebrand');
   await publish(page);
   expect(await status('/portfolio/harbour-rebrand')).toBe(200);
 
@@ -89,18 +89,17 @@ test('an article with formatting, a later date and an address that is taken', as
   await body.press('ControlOrMeta+Shift+z');
   await body.pressSequentially('\n\nSee our <script>alert(1)</script> [services](/services) or [this](javascript:alert(1)).');
   await publish(page);
-  const article = await html(page, '/insights/why-test-articles-matter');
-  expect(article).toContain('<strong>Opening words</strong>');
+  const article = await refreshed(page, '/insights/why-test-articles-matter', '<strong>Opening words</strong>');
   expect(article).toMatch(/<h2[^>]*>A section<\/h2>/);
   expect(article).toContain('&lt;script&gt;alert(1)');
   expect(article).not.toMatch(/href="javascript:/);
-  expect(await html(page, '/insights')).toContain('Why test articles matter');
+  await expect.poll(() => html(page, '/insights')).toContain('Why test articles matter');
 
   // A date in the future hides it until that day.
   await page.getByLabel(/^Publication date/).fill('2099-01-01');
   await publish(page);
   expect((await page.request.get('/insights/why-test-articles-matter')).status()).toBe(404);
-  expect(await html(page, '/insights')).not.toContain('Why test articles matter');
+  await expect.poll(() => html(page, '/insights')).not.toContain('Why test articles matter');
   await page.goto('/admin/posts');
   await expect(page.getByText('appears on 1 January 2099')).toBeVisible();
 
@@ -133,15 +132,15 @@ test('a service: its place in lists, and the sections of its own page', async ({
   await openEditor(page, `services/${seo!.id}`);
   await page.getByLabel(/^Short description/).fill('Found by the right people.');
   await publish(page);
-  expect(await html(page, '/services')).toContain('Found by the right people.');
+  await expect.poll(() => html(page, '/services')).toContain('Found by the right people.');
 
   await page.getByRole('link', { name: 'Page', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Add section' })).toBeVisible();
   await page.locator('li[draggable="true"] button').first().click();
   await page.getByLabel(/^Headline/).fill('Search that brings customers');
   await publish(page);
-  expect(await html(page, '/services/seo')).toContain('Search that brings customers');
-  expect(await html(page, '/services/branding')).not.toContain('Search that brings customers');
+  await expect.poll(() => html(page, '/services/seo')).toContain('Search that brings customers');
+  await expect.poll(() => html(page, '/services/branding')).not.toContain('Search that brings customers');
 });
 
 test('a new service starts with a page of its own', async ({ page }) => {
@@ -151,10 +150,9 @@ test('a new service starts with a page of its own', async ({ page }) => {
   await page.getByRole('button', { name: 'Add capability' }).click();
   await page.getByLabel(/^Capability/).fill('Logo animation');
   await publish(page);
-  const service = await html(page, '/services/motion-design');
-  expect(service).toContain('Logo animation');
+  const service = await refreshed(page, '/services/motion-design', 'Logo animation');
   expect(outlineProblems(service)).toEqual([]);
   expect(service).toMatch(/<h1[^>]*>Motion design<\/h1>/);
   expect(service).toContain('We animate logos and stories.');
-  expect(await html(page, '/contact')).toContain('<option value="Motion design"');
+  await expect.poll(() => html(page, '/contact')).toContain('<option value="Motion design"');
 });

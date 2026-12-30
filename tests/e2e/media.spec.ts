@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { db, html, openEditor, preview, publish, saved } from './helpers';
+import { db, html, openEditor, preview, publish, refreshed, saved } from './helpers';
 
 const drop = (page: Page, name: string, mimeType: string, buffer: Buffer) => page.getByLabel('Choose files to upload').setInputFiles({ name, mimeType, buffer });
 const picture = (page: Page) => page.screenshot({ clip: { x: 0, y: 0, width: 640, height: 400 } });
@@ -81,10 +81,11 @@ test('images and videos in a project reach the website, and are protected while 
   await saved(page);
   await expect(preview(page).getByAltText('The finished cover')).toBeVisible();
   await publish(page);
+  await refreshed(page, '/portfolio/picture-project', 'The finished cover');
   await page.goto('/portfolio/picture-project');
   const cover = page.getByAltText('The finished cover');
   await expect.poll(() => cover.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
-  expect(await html(page, '/portfolio/picture-project')).toMatch(/property="og:image" content="[^"]+\.png"/);
+  await expect.poll(() => html(page, '/portfolio/picture-project')).toMatch(/property="og:image" content="[^"]+\.png"/);
 
   await page.goto('/admin/media');
   await page.getByRole('button', { name: /project-cover\.png/ }).click();

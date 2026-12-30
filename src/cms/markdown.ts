@@ -1,4 +1,4 @@
-import { MEDIA_PATH, safeHref } from './fields.ts';
+import { isMediaPath, safeHref } from './fields.ts';
 
 // Rich text is a small Markdown subset: ## and ### headings, paragraphs, **bold**, *italic*,
 // [links](/address), - and 1. lists, > quotes, --- rules and ![images](media:...). It is parsed
@@ -83,7 +83,7 @@ export function parseMarkdown(source: string): Node[] {
     } else if (RULE.test(line)) {
       nodes.push({ type: 'rule' });
       i++;
-    } else if (image && MEDIA_PATH.test(image[2])) {
+    } else if (image && isMediaPath(image[2])) {
       nodes.push({ type: 'image', alt: image[1].trim(), path: image[2], width: Number(image[3]) || 1, height: Number(image[4]) || 1 });
       i++;
     } else if (BULLET.test(line) || NUMBER.test(line)) {

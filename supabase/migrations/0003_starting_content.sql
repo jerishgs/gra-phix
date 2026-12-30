@@ -39,6 +39,22 @@ update public.services s set capabilities = seed.items::jsonb from (values
 ) as seed (slug, items)
 where s.slug = seed.slug and s.capabilities = '[]'::jsonb;
 
+-- Artwork from public/art, where a service or article has no picture yet.
+update public.services s set image = seed.image::jsonb from (values
+  ('graphic-design', '{"id": "a27f0000-0000-4000-8000-000000000004", "path": "art/graphic.jpg", "alt": "Black and white diamonds and bars arranged on a red ground", "width": 1600, "height": 1600}'),
+  ('social-media-management', '{"id": "a27f0000-0000-4000-8000-000000000005", "path": "art/social.jpg", "alt": "A field of dark diamonds with a wave spreading from one bright red diamond", "width": 1600, "height": 1600}'),
+  ('ppc-advertising', '{"id": "a27f0000-0000-4000-8000-000000000006", "path": "art/ppc.jpg", "alt": "Rings of white and black bars closing in on a red diamond", "width": 1600, "height": 1600}'),
+  ('branding', '{"id": "a27f0000-0000-4000-8000-000000000007", "path": "art/branding.jpg", "alt": "A white diamond taken out of a black block, on a red ground", "width": 1600, "height": 1600}'),
+  ('seo', '{"id": "a27f0000-0000-4000-8000-000000000008", "path": "art/seo.jpg", "alt": "A stack of dark bars with one red bar standing out", "width": 1600, "height": 1600}'),
+  ('website-development', '{"id": "a27f0000-0000-4000-8000-000000000009", "path": "art/web.jpg", "alt": "The parts of a web page floating in front of each other, with one red button", "width": 1600, "height": 1600}')
+) as seed (slug, image)
+where s.slug = seed.slug and s.image is null;
+update public.posts p set cover = seed.cover::jsonb from (values
+  ('what-makes-a-brand-recognisable', '{"id": "a27f0000-0000-4000-8000-000000000010", "path": "art/glance.jpg", "alt": "A field of white diamonds with a single red one rising out of it", "width": 1600, "height": 1000}'),
+  ('a-practical-seo-checklist', '{"id": "a27f0000-0000-4000-8000-000000000011", "path": "art/checklist.jpg", "alt": "Red diamonds next to dark bars, set out like a checklist, with three of five lit", "width": 1600, "height": 1000}')
+) as seed (slug, cover)
+where p.slug = seed.slug and p.cover is null;
+
 -- Pages and site settings, published.
 insert into public.documents (key, draft, published, published_at)
 select key, content::jsonb, content::jsonb, now() from (values
@@ -63,7 +79,26 @@ select key, content::jsonb, content::jsonb, now() from (values
     "secondary": {
      "label": "Explore Our Work",
      "href": "/portfolio"
+    },
+    "image": {
+     "id": "a27f0000-0000-4000-8000-000000000001",
+     "path": "art/hero.jpg",
+     "alt": "",
+     "width": 2400,
+     "height": 1350
+    },
+    "video": {
+     "id": "a27f0000-0000-4000-8000-000000000012",
+     "path": "art/hero.mp4",
+     "alt": "",
+     "width": 1600,
+     "height": 900
     }
+   },
+   "settings": {
+    "layout": "cover",
+    "shade": "light",
+    "focus": "right-center"
    }
   },
   {
@@ -112,6 +147,13 @@ select key, content::jsonb, content::jsonb, now() from (values
     "link": {
      "label": "About us",
      "href": "/about"
+    },
+    "image": {
+     "id": "a27f0000-0000-4000-8000-000000000002",
+     "path": "art/about.jpg",
+     "alt": "A tall diamond cut into thin black slices around a glowing red core",
+     "width": 1400,
+     "height": 1750
     }
    },
    "settings": {
@@ -130,7 +172,7 @@ select key, content::jsonb, content::jsonb, now() from (values
     }
    },
    "settings": {
-    "layout": "list"
+    "layout": "stage"
    }
   },
   {
@@ -157,6 +199,9 @@ select key, content::jsonb, content::jsonb, now() from (values
       "text": "Launch, measure and continuously improve."
      }
     ]
+   },
+   "settings": {
+    "layout": "journey"
    }
   },
   {
@@ -186,7 +231,11 @@ select key, content::jsonb, content::jsonb, now() from (values
    "id": "cta",
    "type": "cta",
    "enabled": true,
-   "data": {}
+   "data": {},
+   "settings": {
+    "shade": "light",
+    "focus": "right-center"
+   }
   }
  ]
 }$json$),
@@ -664,6 +713,14 @@ select key, content::jsonb, content::jsonb, now() from (values
  "button": {
   "label": "Start a Project",
   "href": "/contact"
+ },
+ "menu": {
+  "title": "Everything your brand needs to stand out and grow.",
+  "text": "Six connected services, which we can deliver individually or together.",
+  "link": {
+   "label": "All services",
+   "href": "/services"
+  }
  }
 }$json$),
 ('global/footer', $json${
@@ -741,6 +798,13 @@ select key, content::jsonb, content::jsonb, now() from (values
  "link": {
   "label": "Start a Project",
   "href": "/contact"
+ },
+ "image": {
+  "id": "a27f0000-0000-4000-8000-000000000003",
+  "path": "art/cta.jpg",
+  "alt": "",
+  "width": 2400,
+  "height": 1350
  }
 }$json$),
 ('global/labels', $json${
@@ -767,6 +831,10 @@ select key, content::jsonb, content::jsonb, now() from (values
  "siteName": "GRAPHIX_",
  "description": "GRAPHIX_ is a creative and digital marketing agency. We design brands, graphics, websites and campaigns that are built to be seen and to perform.",
  "robots": "User-agent: *\nAllow: /\nDisallow: /api/"
+}$json$),
+('global/loader', $json${
+ "show": "first",
+ "text": "Loading"
 }$json$)
 ) as seed (key, content)
 on conflict (key) do nothing;

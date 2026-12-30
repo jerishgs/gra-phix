@@ -11,7 +11,7 @@ const link = { kind: 'link', label: 'Button or link' } as const;
 const BACKGROUNDS = { white: 'White', mist: 'Light grey', charcoal: 'Charcoal', black: 'Black', red: 'Brand red' } as const;
 const HEIGHTS = { auto: 'Fit the content', screen: 'Fill the screen' } as const;
 const ALIGN = { left: 'Left', center: 'Centred' } as const;
-const ANIMATIONS = { none: 'None', fade: 'Fade in', rise: 'Rise up', zoom: 'Zoom in' } as const;
+const ANIMATIONS = { reveal: 'Headlines rise, pictures open', fade: 'Fade in', rise: 'Rise up', zoom: 'Zoom in', none: 'None' } as const;
 
 type Look = { background?: keyof typeof BACKGROUNDS; height?: keyof typeof HEIGHTS; animation?: keyof typeof ANIMATIONS };
 
@@ -22,11 +22,17 @@ function design<const E extends Fields = Record<never, Field>>(look: Look = {}, 
     background: { kind: 'select', label: 'Background', options: BACKGROUNDS, default: look.background ?? 'white', help: 'The text colour changes with it, so the section stays readable.' },
     align: { kind: 'select', label: 'Text alignment', options: ALIGN, default: 'left' },
     height: { kind: 'select', label: 'Section height', options: HEIGHTS, default: look.height ?? 'auto', help: 'A section that fills the screen still grows if its content needs more room.' },
-    animation: { kind: 'select', label: 'Entrance animation', options: ANIMATIONS, default: look.animation ?? 'none' },
+    animation: { kind: 'select', label: 'Entrance animation', options: ANIMATIONS, default: look.animation ?? 'reveal', help: 'Plays once, when a visitor reaches the section.' },
     desktop: { kind: 'toggle', label: 'Show on desktop and tablet', default: true },
     mobile: { kind: 'toggle', label: 'Show on phones', default: true },
   } as const;
 }
+
+// For a picture that lies behind the text.
+const backdrop = {
+  shade: { kind: 'select', label: 'Shade over the picture', options: { strong: 'Strong, for photos', light: 'Light, only behind the text', none: 'None' }, help: 'Keeps the text readable.' },
+  focus: { kind: 'select', label: 'Part of the picture to keep in view', options: { center: 'Centre', left: 'Left edge', 'left-center': 'Left of the centre', 'right-center': 'Right of the centre', right: 'Right edge' }, help: 'Narrow screens cut off the sides.' },
+} as const;
 
 const STEPS = { kind: 'list', label: 'Steps', item: 'Step', max: 8, required: true, of: { title: { kind: 'text', label: 'Step name', max: 60, required: true }, text: { ...text, max: 300 } } } as const;
 
@@ -48,6 +54,7 @@ export const BLOCKS = {
     },
     settings: design({ background: 'black', height: 'screen' }, {
       layout: { kind: 'select', label: 'Layout', options: { text: 'Text only', split: 'Text beside the image', cover: 'Image or video behind the text' } },
+      ...backdrop,
     }),
   },
   statement: {
@@ -91,7 +98,7 @@ export const BLOCKS = {
       empty: { kind: 'richtext', label: 'Message when there are no projects', max: 600 },
     },
     settings: design({}, {
-      show: { kind: 'select', label: 'Which projects', options: { featured: 'Up to four, featured ones first', all: 'All, with category filters' } },
+      show: { kind: 'select', label: 'Which projects', options: { featured: 'Up to four, each filling the screen, featured ones first', all: 'All, with category filters' } },
     }),
   },
   stats: {
@@ -107,7 +114,7 @@ export const BLOCKS = {
     source: from('services', 'Edit services'),
     fields: { label, title, text, link },
     settings: design({}, {
-      layout: { kind: 'select', label: 'Layout', options: { list: 'Interactive list', panels: 'Alternating panels', grid: 'Grid' } },
+      layout: { kind: 'select', label: 'Layout', options: { list: 'Interactive list', stage: 'Full-screen pictures beside the list', panels: 'Alternating panels', grid: 'Grid' } },
     }),
   },
   process: {
@@ -115,7 +122,7 @@ export const BLOCKS = {
     about: 'Numbered steps in order.',
     fields: { label, title, text, steps: STEPS },
     settings: design({ background: 'black' }, {
-      layout: { kind: 'select', label: 'Layout', options: { across: 'Side by side', down: 'Top to bottom' } },
+      layout: { kind: 'select', label: 'Layout', options: { across: 'Side by side', down: 'Top to bottom', journey: 'Large words on a drawn line' } },
     }),
   },
   features: {
@@ -159,8 +166,8 @@ export const BLOCKS = {
     name: 'Call to action',
     about: 'Closing invitation. Anything left empty uses the site-wide call to action.',
     source: from('content/global/cta', 'Edit the site-wide text'),
-    fields: { title, text, link },
-    settings: design({ background: 'black', height: 'screen' }),
+    fields: { title, text, link, image: { kind: 'image', label: 'Picture behind the text' } },
+    settings: design({ background: 'black', height: 'screen' }, backdrop),
   },
   faq: {
     name: 'Questions and answers',

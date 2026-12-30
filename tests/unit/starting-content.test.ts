@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { ARTWORK } from '../../src/cms/artwork.ts';
 import { GLOBALS, PAGES, cleanDocument, documentProblems, type PageContent } from '../../src/cms/documents.ts';
 
 const sql = readFileSync(new URL('../../supabase/migrations/0003_starting_content.sql', import.meta.url), 'utf8');
@@ -32,6 +33,15 @@ test('figures, clients, testimonials and contact numbers start empty', () => {
   const get = (name: string) => seeds.find((s) => s.name === name)!.content;
   for (const name of ['global/stats', 'global/clients', 'global/testimonials']) assert.deepEqual(get(name).items, [], name);
   assert.deepEqual([get('global/contact').phone, get('global/contact').whatsapp, get('global/contact').social], ['', '', []]);
+});
+
+test('every picture in the starting content is listed artwork, with its real size', () => {
+  const found = [...sql.matchAll(/\{\s*"id": "([^"]+)",\s*"path": "([^"]+)",\s*"alt": "[^"]*",\s*"width": (\d+),\s*"height": (\d+)\s*\}/g)];
+  assert.equal(found.length, 12);
+  for (const [, id, path, width, height] of found) {
+    const art = ARTWORK.find((a) => a.path === path);
+    assert.deepEqual({ id, width: Number(width), height: Number(height) }, { id: art?.id, width: art?.width, height: art?.height }, path);
+  }
 });
 
 test('every link in the starting content leads to a page that exists', () => {

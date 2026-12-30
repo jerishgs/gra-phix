@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "@fontsource-variable/manrope";
 
 /* ------------------------------------------------------------------
    Design tokens. One typeface (Manrope), a fluid type scale and the
@@ -16,20 +15,22 @@
   --color-muted: #5f5f5f;
   --color-line: rgb(11 11 11 / 0.14);
 
-  --font-display: "Manrope Variable", "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-manrope), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-body: var(--font-display);
 
   --text-lead: clamp(1.0625rem, 0.6vw + 0.95rem, 1.375rem);
   --text-h3: clamp(1.25rem, 1vw + 1rem, 1.75rem);
   --text-h2: clamp(2rem, 3.2vw + 1rem, 4rem);
   --text-h1: clamp(2.25rem, 5vw + 1rem, 6rem);
-  --text-display: clamp(2.75rem, 7.2vw + 1rem, 8rem);
+  --text-display: clamp(min(2.875rem, 13vw), 8.4vw + 0.25rem, 10.5rem);
 
-  --container-page: 88rem;
+  --container-page: 104rem;
   --spacing-section: clamp(4.5rem, 8vw, 9rem);
-  --spacing-gutter: clamp(1.25rem, 4vw, 3rem);
+  /* The second and third value keep the content clear of a phone's camera cut-out. */
+  --spacing-gutter: max(clamp(1.25rem, 4vw, 4rem), env(safe-area-inset-left), env(safe-area-inset-right));
 
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 /* Colours that follow the section they are used in: text-fg, text-soft, border-rule... */
@@ -135,7 +136,8 @@
     --surface: var(--color-mist);
   }
   .section[data-bg="charcoal"],
-  .section[data-bg="black"] {
+  .section[data-bg="black"],
+  .on-dark {
     --surface: var(--color-ink);
     --fg: #fff;
     --soft: rgb(255 255 255 / 0.72);
@@ -155,9 +157,24 @@
   /* Fills the space below the sticky header, and grows when the content needs more. */
   .section[data-height="screen"] {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: center;
     min-height: calc(100vh - var(--header-h));
     min-height: calc(100svh - var(--header-h));
+  }
+  /* The header lies over the first section of a page, which therefore starts lower. */
+  :is(#main, #main > article) > :nth-child(1 of .section) {
+    padding-top: calc(var(--spacing-section) + var(--header-h));
+  }
+  :is(#main, #main > article) > :nth-child(1 of .section)[data-height="screen"] {
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+  .section[data-flush] {
+    padding-block: 0;
+  }
+  :is(#main, #main > article) > :nth-child(1 of .section)[data-flush] {
+    padding-top: var(--header-h);
   }
   .section[data-align="center"] {
     text-align: center;
@@ -180,38 +197,29 @@
     min-height: 3.25rem;
     padding: 0.75rem 1.75rem;
     border: 2px solid transparent;
-    border-radius: 999px;
     font-weight: 700;
     line-height: 1.2;
     text-align: center;
     color: #fff;
-    background: var(--color-accent-fill);
-    transition: background-color 200ms, color 200ms, border-color 200ms;
+    /* Pointing at a button fills it from a line at its lower edge. */
+    background: linear-gradient(var(--fg), var(--fg)) bottom / 100% 0 no-repeat border-box var(--color-accent-fill);
+    transition: background-size 350ms var(--ease-out), color 200ms, border-color 200ms;
   }
   .btn:hover {
-    background: var(--color-ink);
-  }
-  .section[data-bg="black"] .btn:hover,
-  .section[data-bg="charcoal"] .btn:hover {
-    color: var(--color-ink);
-    background: #fff;
+    color: var(--surface);
+    background-size: 100% 100%;
   }
   .section[data-bg="red"] .btn {
-    background: var(--color-ink);
-  }
-  .section[data-bg="red"] .btn:hover {
-    color: var(--color-ink);
-    background: #fff;
+    background-color: var(--color-ink);
   }
   .btn.btn-outline {
     color: var(--fg);
-    background: transparent;
+    background-color: transparent;
     border-color: var(--rule);
   }
   .btn.btn-outline:hover {
     border-color: var(--fg);
-    color: var(--fg);
-    background: transparent;
+    color: var(--surface);
   }
 
   /* The underscore from the GRAPHIX_ logo marks links: a short bar that runs to full width. */
@@ -278,6 +286,237 @@
   }
 }
 
+/* ------------------------------------------------------------------
+   Header and menus. The red line is the underscore of the logo: it
+   marks the open page, shows how far one has read, and is the line
+   that the menus open from.
+   ------------------------------------------------------------------ */
+@layer components {
+  .site-header {
+    --on-dark: 0;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    margin-bottom: calc(-1 * var(--header-h));
+    color: var(--fg);
+    transition: color 300ms;
+  }
+  .site-header[data-tone="dark"],
+  .site:has(:is(#main, #main > article) > :nth-child(1 of .section):is([data-bg="black"], [data-bg="charcoal"], [data-bg="red"])) > .site-header:not([data-tone]) {
+    --on-dark: 1;
+    --surface: var(--color-ink);
+    --fg: #fff;
+    --soft: rgb(255 255 255 / 0.72);
+    --accent-text: #ff3a3f;
+  }
+  .site-header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--surface);
+    opacity: 0;
+    transition: opacity 300ms, background-color 300ms;
+  }
+  .site-header[data-solid="true"]::before {
+    opacity: 1;
+  }
+  /* Dims the page behind the open services menu. */
+  .site-header::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background: rgb(0 0 0 / 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms;
+  }
+  .site-header:has(.services-menu[data-open="true"])::after {
+    opacity: 1;
+  }
+  .logo-dark,
+  .logo-light {
+    opacity: calc(1 - var(--on-dark));
+    transition: opacity 300ms;
+  }
+  .logo-light {
+    opacity: var(--on-dark);
+  }
+
+  .nav-link {
+    position: relative;
+    display: block;
+    padding-block: 0.5rem;
+    font-weight: 600;
+  }
+  .nav-link::after,
+  .read-so-far {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: var(--color-accent);
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+  .nav-link::after {
+    transition: transform 400ms var(--ease-out);
+  }
+  .nav-link:is(:hover, :focus-visible, [aria-current])::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  .read-so-far {
+    transform-origin: left;
+  }
+
+  .services-menu {
+    position: absolute;
+    inset: 100% 0 auto;
+    color: var(--fg);
+    background: var(--surface);
+    visibility: hidden;
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path 400ms var(--ease-in-out), visibility 0s 400ms;
+  }
+  .services-menu[data-open="true"] {
+    visibility: visible;
+    clip-path: inset(0);
+    transition-delay: 0s;
+  }
+  .services-menu-link {
+    display: block;
+    padding-block: 1rem;
+  }
+  .services-menu-link > .t-h3,
+  .phone-menu-link {
+    padding-bottom: 0.15em;
+    background: linear-gradient(var(--color-accent), var(--color-accent)) left bottom / 0 3px no-repeat;
+    transition: background-size 400ms var(--ease-out);
+  }
+  .services-menu-link:is(:hover, :focus-visible, [aria-current]) > .t-h3,
+  .phone-menu-link:is(:active, [aria-current]) {
+    background-size: 100% 3px;
+  }
+
+  /* Pictures stacked on each other: the chosen one opens from a line, over the one before it. */
+  .wipe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    clip-path: inset(50% 0);
+    transition: clip-path 0s 700ms;
+  }
+  .wipe:is([data-shown="true"], [data-active] > * > *),
+  .stage > ul:not(:has([data-active])) > :first-child .wipe {
+    z-index: 1;
+    clip-path: inset(0);
+    transition: clip-path 700ms var(--ease-in-out);
+  }
+
+  .menu-button {
+    position: relative;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-right: -0.5rem;
+  }
+  .menu-button > span {
+    position: absolute;
+    top: calc(50% - 0.4375rem);
+    left: 0.5rem;
+    width: 1.75rem;
+    height: 3px;
+    background: currentColor;
+    transition: transform 300ms var(--ease-out);
+  }
+  .menu-button > span + span {
+    top: calc(50% + 0.25rem);
+    background: var(--color-accent);
+  }
+  .menu-button[data-open] > span {
+    transform: translateY(0.34rem) rotate(45deg);
+  }
+  .menu-button[data-open] > span + span {
+    transform: translateY(-0.34rem) rotate(-45deg);
+  }
+
+  .phone-menu {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: var(--fg);
+    background: var(--surface);
+    clip-path: inset(var(--header-h) 0 calc(100% - var(--header-h)) 0);
+    transition: clip-path 350ms var(--ease-in-out), display 350ms allow-discrete, overlay 350ms allow-discrete;
+  }
+  .phone-menu[open] {
+    clip-path: inset(0);
+    animation: open-menu 500ms var(--ease-in-out);
+  }
+  .phone-menu[open] .phone-menu-item {
+    animation: arrive 500ms calc(120ms + var(--i) * 40ms) var(--ease-out) backwards;
+  }
+  .phone-menu-link {
+    font-size: clamp(2rem, min(11vw, 8svh), 4rem);
+    font-weight: 800;
+    line-height: 1.35;
+    letter-spacing: -0.035em;
+  }
+  html:has(.phone-menu[open]) {
+    overflow: hidden;
+  }
+
+  /* A part that unfolds to the height of its content. */
+  .unfold {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition: grid-template-rows 350ms var(--ease-in-out), visibility 0s 350ms;
+  }
+  .unfold[data-open="true"] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .unfold > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+@keyframes open-menu {
+  from {
+    clip-path: inset(calc(var(--header-h) - 3px) 100% calc(100% - var(--header-h)) 0);
+  }
+  35% {
+    clip-path: inset(calc(var(--header-h) - 3px) 0 calc(100% - var(--header-h)) 0);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(60%);
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .read-so-far {
+    animation: read-so-far linear;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes read-so-far {
+  to {
+    transform: scaleX(1);
+  }
+}
+
 /* Lists whose first or alternating items are larger. The rule is in CSS so it still holds
    after the visitor filters the list. */
 @layer components {
@@ -330,31 +569,724 @@
 }
 
 /* ------------------------------------------------------------------
-   Entrance animations, chosen per section in the admin. Driven by the
-   scroll position in CSS alone: no script, and a browser that does not
-   support it simply shows the content.
+   Pictures in and behind sections.
    ------------------------------------------------------------------ */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    [data-animate="fade"],
-    [data-animate="rise"],
-    [data-animate="zoom"] {
-      animation: enter linear both;
-      animation-timeline: view();
-      animation-range: entry 0px entry 18rem;
+@layer components {
+  .frame {
+    position: relative;
+    display: block;
+    overflow: clip;
+  }
+  .frame > img {
+    transition: scale 900ms var(--ease-out);
+  }
+  .group:hover .frame > img {
+    scale: 1.04;
+  }
+
+  .section:has(> .backdrop) {
+    overflow: clip;
+  }
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    background: var(--color-ink);
+  }
+  .backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.4));
+  }
+  .backdrop[data-shade="light"]::after {
+    background: linear-gradient(to right, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.45) 38%, transparent 66%);
+  }
+  .backdrop[data-shade="none"]::after {
+    background: none;
+  }
+  .backdrop[data-shade="panel"]::after {
+    background: linear-gradient(to top, rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.7) 45%, transparent 85%);
+  }
+  @media (width < 48rem) {
+    .backdrop[data-shade="panel"]::after {
+      background: linear-gradient(to top, rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.75) 55%, transparent 95%);
     }
-    [data-animate="rise"] {
-      --enter: translateY(4rem);
+  }
+  /* On phones the picture keeps the upper part of the screen and the text stands below it. */
+  @media (width < 48rem) {
+    .section[data-height="screen"]:has(> .backdrop) {
+      align-content: end;
+      padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
     }
-    [data-animate="zoom"] {
-      --enter: scale(0.94);
+    .backdrop:is([data-shade="light"], [data-shade="none"]) {
+      bottom: auto;
+      height: max(66svh, 22rem);
+    }
+    .backdrop:is([data-shade="light"], [data-shade="none"])::after {
+      background: linear-gradient(to top, var(--color-ink), rgb(11 11 11 / 0.7) 22%, transparent 60%);
+    }
+  }
+
+  .play-button {
+    position: absolute;
+    right: var(--spacing-gutter);
+    bottom: 2rem;
+    z-index: 10;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: #fff;
+    background: rgb(0 0 0 / 0.55);
+  }
+  .site:has(.whatsapp) .play-button {
+    bottom: 6rem;
+  }
+  @media (width < 48rem) {
+    .section > .backdrop > .play-button {
+      top: calc(var(--header-h) + 0.5rem);
+      bottom: auto;
+    }
+  }
+
+  /* Text on one half of the screen, a picture on the other, up to its edges. */
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split > .frame {
+    aspect-ratio: 4 / 5;
+    max-height: 80svh;
+    width: 100%;
+  }
+  .split-text {
+    padding: var(--spacing-section) var(--spacing-gutter);
+  }
+  @media (width >= 64rem) {
+    .split {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      min-height: 100svh;
+    }
+    .split > .frame {
+      aspect-ratio: auto;
+      max-height: none;
+    }
+    .split > .frame > img {
+      position: absolute;
+      inset: 0;
+    }
+    .split[data-side="right"] > .frame {
+      order: 1;
+    }
+    .split-text {
+      --edge: max(var(--spacing-gutter), (100vw - var(--container-page)) / 2 + var(--spacing-gutter));
+      align-self: center;
+      padding-inline: var(--edge) clamp(2rem, 6vw, 7rem);
+    }
+    .split[data-side="left"] > .split-text {
+      padding-inline: clamp(2rem, 6vw, 7rem) var(--edge);
+    }
+  }
+
+  /* The services: on low screens each picture stands above its text. */
+  .stage {
+    text-align: left;
+  }
+  .stage-intro {
+    padding: var(--spacing-section) var(--spacing-gutter) 0;
+  }
+  .stage-picture {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+  }
+  .stage-text {
+    display: block;
+    padding: 2.5rem var(--spacing-gutter) 4rem;
+  }
+  .stage-number {
+    display: block;
+    margin-bottom: 1rem;
+    font-size: var(--text-h1);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: var(--soft);
+    transition: color 400ms;
+  }
+  .stage [data-active] .stage-number {
+    color: var(--accent-text);
+  }
+  .stage [data-active] .link {
+    background-size: 100% 3px;
+  }
+  @media (height >= 35rem) {
+    .stage {
+      --picture: 40svh;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto var(--picture);
+    }
+    .stage > ul,
+    .stage > ul > li {
+      display: contents;
+    }
+    .stage-picture {
+      grid-area: 2 / 1 / span calc(var(--n) + 1);
+      position: sticky;
+      top: var(--header-h);
+      z-index: 1;
+      height: var(--picture);
+      aspect-ratio: auto;
+    }
+    .stage [data-active] > .stage-picture {
+      z-index: 2;
+    }
+    .stage-text {
+      grid-area: calc(var(--i) + 3) / 1;
+      min-height: calc(100svh - var(--header-h) - var(--picture));
+      padding-block: 2rem 3rem;
+    }
+  }
+  @media (width >= 64rem) and (height >= 35rem) {
+    .stage {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto;
+    }
+    .stage-intro {
+      grid-area: 1 / 2;
+      padding-inline: clamp(2rem, 6vw, 7rem) var(--spacing-gutter);
+    }
+    .stage-picture {
+      grid-area: 1 / 1 / span calc(var(--n) + 1);
+      top: 0;
+      height: 100svh;
+    }
+    .stage-text {
+      grid-area: calc(var(--i) + 2) / 2;
+      display: grid;
+      align-content: center;
+      justify-items: start;
+      min-height: 64svh;
+      padding-inline: clamp(2rem, 6vw, 7rem) var(--spacing-gutter);
+    }
+  }
+  @media (height < 35rem) {
+    .stage .wipe {
+      clip-path: none;
+    }
+  }
+
+  /* One project per screen. */
+  .panel {
+    padding: 0;
+  }
+  .panel[data-pinned] {
+    position: sticky;
+    top: 0;
+  }
+  .panel-link {
+    position: relative;
+    display: grid;
+    align-content: end;
+    min-height: 100svh;
+    padding-block: calc(var(--header-h) + 2rem) clamp(2.5rem, 5vw, 4.5rem);
+    overflow: clip;
+  }
+  .panel > .backdrop > img {
+    transition: scale 1200ms var(--ease-out);
+  }
+  .panel:hover > .backdrop > img {
+    scale: 1.04;
+  }
+  .panel-label {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    font-weight: 700;
+  }
+  .panel-label > span {
+    padding: 0.35rem 0;
+    background: linear-gradient(var(--color-accent-fill), var(--color-accent-fill)) bottom / 100% 3px no-repeat;
+    transition: background-size 400ms var(--ease-out), padding 400ms var(--ease-out);
+  }
+  .panel-link:is(:hover, :focus-visible) .panel-label > span {
+    padding-inline: 0.75rem;
+    background-size: 100% 100%;
+  }
+  .panel-link:focus-visible {
+    outline-offset: -0.75rem;
+  }
+  .cursor {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .cursor {
+      position: absolute;
+      top: -2.5rem;
+      left: -2.5rem;
+      display: grid;
+      place-items: center;
+      width: 5rem;
+      height: 5rem;
+      rotate: 45deg;
+      scale: 0;
+      background: var(--color-accent);
+      pointer-events: none;
+      transition: translate 300ms var(--ease-out), scale 300ms var(--ease-out);
+    }
+    .cursor::after {
+      content: "";
+      width: 1rem;
+      height: 1rem;
+      margin: 0.35rem 0.35rem 0 0;
+      border: solid #fff;
+      border-width: 3px 3px 0 0;
+    }
+    .panel-link:hover > .cursor {
+      scale: 1;
+    }
+    .btn {
+      transition: background-size 350ms var(--ease-out), color 200ms, border-color 200ms, translate 400ms var(--ease-out);
+    }
+  }
+
+  /* Figures stand on the underscore of the logo, as large as their length allows. */
+  .figures {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3.5rem 2rem;
+  }
+  .t-figure {
+    display: block;
+    padding-bottom: 0.08em;
+    border-bottom: 3px solid var(--color-accent);
+    font-size: min(27vw, 135vw / var(--chars), 17rem);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.055em;
+  }
+  @media (width >= 48rem) {
+    .figures[data-many] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .t-figure {
+      font-size: min(17vw, 135vw / var(--chars), 17rem);
+    }
+    .figures[data-many] .t-figure {
+      font-size: min(13vw, 64vw / var(--chars), 14rem);
     }
   }
 }
-@keyframes enter {
+
+/* ------------------------------------------------------------------
+   The underscore as a line that is drawn, with the diamond as its head
+   or its stations. Finished by default; where the browser can tie an
+   animation to the scroll position, it is drawn by scrolling.
+   ------------------------------------------------------------------ */
+@layer components {
+  .marker {
+    display: block;
+    width: 0.875rem;
+    height: 0.875rem;
+    rotate: 45deg;
+    background: var(--color-accent);
+  }
+  .section[data-bg="red"] .marker {
+    background: #fff;
+  }
+
+  .accent-line {
+    --length: min(14rem, 60vw);
+    position: relative;
+    display: block;
+    width: var(--length);
+    height: 3px;
+    margin-bottom: 2.75rem;
+  }
+  .accent-line::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--color-accent);
+    transform-origin: left;
+  }
+  .accent-line > .marker {
+    position: absolute;
+    top: calc(50% - 0.4375rem);
+    left: -0.4375rem;
+    translate: var(--length);
+  }
+  .section[data-align="center"] .accent-line {
+    margin-inline: auto;
+  }
+
+  .journey {
+    text-align: left;
+  }
+  .journey > li {
+    position: relative;
+    padding: 0 0 4rem 2.5rem;
+  }
+  .journey > li:last-child {
+    padding-bottom: 0;
+  }
+  .journey > li::before,
+  .journey-line {
+    background: linear-gradient(var(--color-accent), var(--color-accent)) var(--start, 0 0) / 100% 100% no-repeat var(--rule);
+  }
+  .journey > li::before {
+    content: "";
+    position: absolute;
+    top: 1.75rem;
+    bottom: -1.75rem;
+    left: 0;
+    width: 3px;
+  }
+  .journey > li:last-child::before {
+    bottom: 0;
+  }
+  .journey-line {
+    position: absolute;
+    top: 1.75rem;
+    left: 0;
+  }
+  .journey-line > .marker {
+    position: absolute;
+    top: -0.4375rem;
+    left: -0.3125rem;
+  }
+  .journey-word {
+    font-size: clamp(2.5rem, 14.5vw, 6rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.045em;
+  }
+  .journey-text {
+    margin-top: 0.75rem;
+    max-width: 26rem;
+    font-size: var(--text-lead);
+    line-height: 1.5;
+    color: var(--soft);
+  }
+  /* On wide screens the line runs under one word, turns at the edge, and comes back under the
+     next one. */
+  @media (width >= 64rem) {
+    .journey > li {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      column-gap: 2rem;
+      align-items: end;
+      padding: clamp(4.5rem, 7vw, 8rem) 0 0;
+    }
+    .journey > li:first-child {
+      padding-top: 0;
+    }
+    .journey > li::before {
+      top: 0;
+      bottom: 0;
+    }
+    .journey > li:first-child::before {
+      display: none;
+    }
+    .journey > li:nth-child(even) {
+      --start: 100% 0;
+    }
+    .journey > li:nth-child(even)::before {
+      right: 0;
+      left: auto;
+    }
+    .journey-line {
+      top: auto;
+      bottom: 0;
+      width: 100%;
+      height: 3px;
+    }
+    .journey > li:nth-child(even) .marker {
+      right: -0.3125rem;
+      left: auto;
+    }
+    .journey-word {
+      grid-column: 1 / span 8;
+      padding-left: 0.12em;
+      font-size: clamp(5rem, 10.6vw, 12.5rem);
+      line-height: 1;
+    }
+    .journey-text {
+      grid-column: 9 / -1;
+      margin: 0;
+      padding-bottom: 2rem;
+    }
+    .journey > li:nth-child(even) .journey-word {
+      grid-area: 1 / 5 / auto / -1;
+      padding: 0 0.12em 0 0;
+      text-align: right;
+    }
+    .journey > li:nth-child(even) .journey-text {
+      grid-area: 1 / 1 / auto / span 4;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* The picture of the first section stays behind while the page moves on. */
+    :is(#main, #main > article) > :nth-child(1 of .section) > .backdrop {
+      animation: stay linear both;
+      animation-timeline: view();
+      animation-range: exit;
+    }
+    /* Later ones open from a line. */
+    :is(#main, #main > article) > .section ~ .section > .backdrop {
+      animation: open-wide linear both;
+      animation-timeline: view();
+      animation-range: entry 15% entry 95%;
+    }
+    .frame[data-drift] > img {
+      height: 116%;
+      max-width: none;
+      animation: drift linear both;
+      animation-timeline: view();
+    }
+
+    :has(> .lit) {
+      view-timeline: --headline block;
+    }
+    .lit {
+      color: transparent;
+      background: linear-gradient(90deg, var(--fg) 50%, var(--unlit) 55%) 100% 0 / 200% 100%;
+      background-clip: text;
+      animation: light linear both;
+      animation-timeline: --headline;
+      animation-range: cover 18% cover 52%;
+    }
+    .accent-line {
+      view-timeline: --accent block;
+    }
+    .accent-line::before,
+    .accent-line > .marker {
+      animation: draw linear both;
+      animation-timeline: --accent;
+      animation-range: cover 10% cover 42%;
+    }
+    .accent-line > .marker {
+      animation-name: travel;
+    }
+
+    /* The end of the line stays at the same height of the screen while the steps go by. */
+    .journey > li {
+      view-timeline: --step block;
+      view-timeline-inset: auto 32%;
+    }
+    .journey > li::before {
+      animation: run-down linear both;
+      animation-timeline: --step;
+      animation-range: entry 0% entry 100%;
+    }
+    .journey-line > .marker {
+      animation: arrive-at linear both;
+      animation-timeline: --step;
+      animation-range: entry 0% entry 12%;
+    }
+    .journey-word {
+      animation: light-up linear both;
+      animation-timeline: --step;
+      animation-range: entry 0% entry 45%;
+    }
+    @media (width >= 64rem) {
+      .journey > li::before {
+        animation-range: entry 0% entry 45%;
+      }
+      .journey-line {
+        animation: run-across linear both;
+        animation-timeline: --step;
+        animation-range: entry 45% entry 100%;
+      }
+      .journey > li:first-child .journey-line {
+        animation-range: entry 0% entry 100%;
+      }
+      .journey > li:not(:first-child) .marker {
+        animation-range: entry 38% entry 50%;
+      }
+      .journey > li:not(:first-child) .journey-word {
+        animation-range: entry 45% entry 90%;
+      }
+    }
+  }
+}
+:root {
+  --unlit: #8c8c8c;
+}
+@keyframes stay {
+  to {
+    translate: 0 28%;
+  }
+}
+@keyframes open-wide {
+  from {
+    clip-path: inset(calc(50% - 2px) 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes drift {
+  from {
+    translate: 0 -13.6%;
+  }
+}
+@keyframes light {
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes light-up {
+  from {
+    color: rgb(255 255 255 / 0.42);
+  }
+}
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes travel {
+  from {
+    translate: 0;
+  }
+}
+@keyframes run-down {
+  from {
+    background-size: 100% 0;
+  }
+}
+@keyframes run-across {
+  from {
+    background-size: 0 100%;
+  }
+}
+@keyframes arrive-at {
+  from {
+    scale: 0;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Loading screen (Loader.tsx). Only there while the script has put
+   data-loading on the document.
+   ------------------------------------------------------------------ */
+@property --loaded {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@layer components {
+  :root[data-loading] {
+    transition: --loaded 350ms ease-out;
+  }
+  .loader {
+    --width: min(56vw, 20rem);
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: none;
+    overflow: clip;
+    color: #fff;
+  }
+  :root[data-loading] .loader {
+    display: block;
+  }
+  /* If the script should ever stop half-way, the page is shown all the same. */
+  :root[data-loading="on"] .loader {
+    animation: give-up 1ms 7s forwards;
+  }
+  .loader::before,
+  .loader::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 50%;
+    background: var(--color-ink);
+    transition: translate 750ms 300ms var(--ease-in-out);
+  }
+  .loader::after {
+    inset: 50% 0 0;
+  }
+  .loader > * {
+    position: absolute;
+    left: calc(50% - var(--width) / 2);
+    z-index: 1;
+    width: var(--width);
+  }
+  .loader-logo {
+    bottom: calc(50% + 2.25rem);
+    animation: appear 500ms ease-out;
+  }
+  .loader-line {
+    top: calc(50% - 1.5px);
+    height: 3px;
+    transition: left 450ms var(--ease-in-out), width 450ms var(--ease-in-out), opacity 300ms 700ms;
+  }
+  .loader-line::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--color-accent);
+    transform: scaleX(var(--loaded));
+    transform-origin: left;
+  }
+  .loader-line > .marker {
+    position: absolute;
+    top: calc(50% - 0.4375rem);
+    left: calc(var(--loaded) * 100% - 0.4375rem);
+  }
+  .loader-text {
+    top: calc(50% + 1.5rem);
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.875rem;
+    color: rgb(255 255 255 / 0.72);
+    font-variant-numeric: tabular-nums;
+  }
+  .loader-logo,
+  .loader-text {
+    transition: opacity 250ms;
+  }
+  .loader-percent {
+    margin-left: auto;
+    counter-reset: loaded calc(var(--loaded) * 100);
+  }
+  .loader-percent::after {
+    content: counter(loaded) "%";
+  }
+  /* The line grows to the edges of the screen and the page opens from it. */
+  :root[data-loading="done"] .loader {
+    pointer-events: none;
+  }
+  :root[data-loading="done"] .loader::before {
+    translate: 0 -100%;
+  }
+  :root[data-loading="done"] .loader::after {
+    translate: 0 100%;
+  }
+  :root[data-loading="done"] .loader-line {
+    left: 0;
+    width: 100%;
+    opacity: 0;
+  }
+  :root[data-loading="done"] :is(.loader-logo, .loader-text) {
+    opacity: 0;
+  }
+}
+@keyframes give-up {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes appear {
   from {
     opacity: 0;
-    transform: var(--enter, none);
   }
 }
 

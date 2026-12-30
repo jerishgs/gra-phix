@@ -4,10 +4,11 @@ import { ArticleView, PageView, ProjectView, ServiceView } from '@/cms/render/vi
 import { requireAdmin } from '@/lib/auth';
 
 // The website with every unpublished change, for administrators only.
-export default async function PreviewPage({ params }: { params: Promise<{ path?: string[] }> }) {
+export default async function PreviewPage({ params, searchParams }: { params: Promise<{ path?: string[] }>; searchParams: Promise<Record<string, unknown>> }) {
   await requireAdmin();
   const { path = [] } = await params;
-  return <SiteShell draft><View path={path} /></SiteShell>;
+  // The loading screen would get in the way, except while its own settings are edited.
+  return <SiteShell draft loader={'loader' in (await searchParams)}><View path={path} /></SiteShell>;
 }
 
 const DETAILS = { services: ServiceView, portfolio: ProjectView, insights: ArticleView };

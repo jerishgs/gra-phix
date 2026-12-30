@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { db, html, openEditor, outlineProblems, preview, publish, publishButton, saved, state } from './helpers';
+import { db, html, openEditor, outlineProblems, preview, publish, publishButton, refreshed, saved, state } from './helpers';
 
 const section = (name: string | RegExp) => ({ name, exact: false });
 const order = (source: string) => [...source.matchAll(/<section id="([^"]+)"/g)].map((m) => m[1]);
@@ -10,11 +10,11 @@ test('a change is visible in the preview, and on the website only after publishi
   await page.getByLabel(/^Headline/).fill('A headline from the test');
   await saved(page);
   await expect(preview(page).getByRole('heading', { level: 1, name: 'A headline from the test' })).toBeVisible();
-  expect(await html(page, '/')).not.toContain('A headline from the test');
+  await expect.poll(() => html(page, '/')).not.toContain('A headline from the test');
   await publish(page);
   await expect(state(page)).toHaveText('Live');
   await expect(publishButton(page)).toBeDisabled();
-  expect(await html(page, '/')).toContain('A headline from the test');
+  await expect.poll(() => html(page, '/')).toContain('A headline from the test');
   await page.getByLabel(/^Headline/).fill('A newer headline');
   await expect(page.getByText('Published. The website is up to date.')).toBeHidden();
 });
@@ -35,26 +35,25 @@ test('sections can be added, copied, moved, hidden and deleted', async ({ page }
   await expect(page.locator('li[draggable="true"] button').first()).toBeFocused(); // back on the row that was open
   await page.getByRole('button', { name: 'Move Common questions down' }).click();
   await publish(page);
-  let now = order(await html(page, '/about'));
-  expect(now).toHaveLength(before.length + 1);
-  expect(now[1]).toMatch(/^faq-/);
-  expect(await html(page, '/about')).toContain('<strong>Every</strong>');
-  expect(outlineProblems(await html(page, '/about'))).toEqual([]);
+  const about = await refreshed(page, '/about', '<strong>Every</strong>');
+  expect(order(about)).toHaveLength(before.length + 1);
+  expect(order(about)[1]).toMatch(/^faq-/);
+  expect(outlineProblems(about)).toEqual([]);
 
   await page.getByRole('button', section(/^Common questions/)).click();
   await page.getByRole('button', { name: 'Duplicate' }).click();
   await page.getByRole('button', { name: 'All sections' }).click();
   await page.getByRole('button', { name: 'Hide Common questions' }).first().click();
   await publish(page);
-  now = order(await html(page, '/about'));
-  expect(now.filter((id) => id.startsWith('faq-'))).toHaveLength(1);
+  const sections = async () => order(await html(page, '/about'));
+  await expect.poll(async () => (await sections()).filter((id) => id.startsWith('faq-'))).toEqual([expect.not.stringMatching(order(about)[1])]); // the copy
 
   for (const _ of [1, 2]) {
     await page.getByRole('button', section(/^Common questions/)).first().click();
     await page.getByRole('button', { name: 'Delete section' }).click();
   }
   await publish(page);
-  expect(order(await html(page, '/about'))).toEqual(before);
+  await expect.poll(sections).toEqual(before);
 });
 
 test('sections can be dragged to another place', async ({ page }) => {
@@ -95,6 +94,7 @@ test('design settings change the section on the website', async ({ page }) => {
   await page.getByLabel('Text alignment').selectOption('center');
   await page.getByLabel('Show on phones').uncheck();
   await publish(page);
+  await refreshed(page, '/insights', 'data-bg="red"');
   await page.goto('/insights');
   const first = page.locator('main section').first();
   await expect(first).toHaveAttribute('data-bg', 'red');
@@ -118,9 +118,10 @@ test('a section switched off for every screen is hidden, and one click brings it
   await page.getByRole('button', { name: 'All sections' }).click();
   await expect(row).toContainText('Hidden');
   await publish(page);
-  expect(order(await html(page, path))).not.toContain(id);
+  await expect.poll(async () => order(await html(page, path))).not.toContain(id);
   await row.getByRole('button', { name: /^Show / }).click();
   await publish(page);
+  await refreshed(page, path, `<section id="${id}"`);
   await page.goto(path);
   await expect(page.locator(`#${id}`)).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -133,6 +134,7 @@ test('search title and description come from the editor', async ({ page }) => {
   await page.getByLabel('Search title').fill('Talk to us');
   await page.getByLabel('Search description').fill('A test description.');
   await publish(page);
+  await refreshed(page, '/contact', '<title>Talk to us</title>');
   await page.goto('/contact');
   await expect(page).toHaveTitle('Talk to us');
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'A test description.');

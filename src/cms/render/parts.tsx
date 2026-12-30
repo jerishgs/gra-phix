@@ -1,8 +1,10 @@
 import Image from 'next/image';
 import { Fragment, type ReactNode } from 'react';
+import LoopVideo from '@/components/LoopVideo';
 import SmartLink from '@/components/SmartLink';
 import { mediaUrl } from '@/lib/media-url';
 import type { Block, BlockType } from '../blocks';
+import type { Globals } from '../documents';
 import type { ImageValue, LinkValue } from '../fields';
 import { parseMarkdown, type Inline } from '../markdown';
 
@@ -18,7 +20,9 @@ export function Heading({ level, className, children, id }: { level: Level; clas
 export const below = (title: string, level: Level) => (title ? level + 1 : 2) as Level;
 
 // Long headlines step down a size so that they still fit the screen.
-export const headlineSize = (title: string) => (title.length <= 34 ? 't-display' : 't-h1');
+export const headlineSize = (title: string, most = 34) => (title.length <= most ? 't-display' : 't-h1');
+
+export const number = (i: number) => String(i + 1).padStart(2, '0');
 
 // The settings come from the admin's design controls.
 export function Section({ block, children, backdrop, dark, flush }: { block: Pick<Block<BlockType>, 'id' | 'settings'>; children: ReactNode; backdrop?: ReactNode; dark?: boolean; flush?: boolean }) {
@@ -26,7 +30,8 @@ export function Section({ block, children, backdrop, dark, flush }: { block: Pic
   return (
     <section
       id={block.id}
-      className={`section ${backdrop ? 'overflow-hidden' : ''} ${flush ? 'py-0!' : ''}`}
+      className="section"
+      data-flush={flush || undefined}
       data-bg={dark ? 'black' : background}
       data-height={height}
       data-align={align}
@@ -44,6 +49,25 @@ export function Picture({ image, sizes, className, preload }: { image: ImageValu
   return <Image src={mediaUrl(image.path)} alt={image.alt} width={image.width} height={image.height} sizes={sizes} className={className} preload={preload} />;
 }
 
+// A picture that fills the box it is given. Its entrance and its slow drift are in Motion.tsx
+// and globals.css.
+export function Frame({ image, sizes, className = '', drift }: { image: ImageValue; sizes: string; className?: string; drift?: boolean }) {
+  return <span className={`frame ${className}`} data-drift={drift || undefined}><Picture image={image} sizes={sizes} className="size-full object-cover" /></span>;
+}
+
+const FOCUS = { center: 'object-center', left: 'object-left', 'left-center': 'object-[33%_50%]', 'right-center': 'object-[66%_50%]', right: 'object-right' };
+
+// A picture, or a silent video on top of it, behind the text of a section.
+export function Backdrop({ image, video, settings, labels, preload }: { image: ImageValue | null; video?: ImageValue | null; settings: { shade: string; focus: keyof typeof FOCUS }; labels: Globals['labels']; preload?: boolean }) {
+  const fill = `absolute inset-0 size-full object-cover ${FOCUS[settings.focus]}`;
+  return (
+    <div className="backdrop" data-shade={settings.shade}>
+      {image && <Picture image={image} sizes="(min-width: 48rem) 100vw, 180vw" className={fill} preload={preload} />}
+      {video && <LoopVideo src={mediaUrl(video.path)} className={fill} playLabel={labels.play} pauseLabel={labels.pause} />}
+    </div>
+  );
+}
+
 export const isFilled = (link: LinkValue) => Boolean(link.label && link.href);
 
 export function TextLink({ link }: { link: LinkValue }) {
@@ -54,18 +78,19 @@ export function Button({ link, outline }: { link: LinkValue; outline?: boolean }
   return isFilled(link) ? <SmartLink href={link.href} className={outline ? 'btn btn-outline' : 'btn'}>{link.label}</SmartLink> : null;
 }
 
-// Headline on the left, supporting text and link in a narrower column on the right.
-export function Intro({ data, level, center, children }: { data: { label?: string; title: string; text?: string; link?: LinkValue }; level: Level; center?: boolean; children?: ReactNode }) {
+// Headline on the left, supporting text and link in a narrower column on the right, or all of it
+// in one column.
+export function Intro({ data, level, center, stacked, children }: { data: { label?: string; title: string; text?: string; link?: LinkValue }; level: Level; center?: boolean; stacked?: boolean; children?: ReactNode }) {
   const aside = data.text || (data.link && isFilled(data.link)) || children;
   if (!data.label && !data.title && !aside) return null;
   return (
-    <div className={`mb-12 grid gap-8 lg:mb-16 ${center ? 'justify-items-center' : 'lg:grid-cols-12 lg:items-end'}`}>
-      <div className={center ? 'max-w-4xl' : aside ? 'lg:col-span-7' : 'lg:col-span-9'}>
+    <div className={`mb-12 grid gap-8 lg:mb-16 ${center ? 'justify-items-center' : stacked ? '' : 'lg:grid-cols-12 lg:items-end'}`}>
+      <div className={center ? 'max-w-4xl' : stacked ? '' : aside ? 'lg:col-span-7' : 'lg:col-span-9'}>
         {data.label && <p className="t-label mb-5">{data.label}</p>}
         {data.title && <Heading level={level} className={level === 1 ? 't-h1' : 't-h2'}>{data.title}</Heading>}
       </div>
       {aside && (
-        <div className={center ? 'max-w-2xl space-y-6' : 'space-y-6 lg:col-span-4 lg:col-start-9'}>
+        <div className={center || stacked ? 'max-w-2xl space-y-6' : 'space-y-6 lg:col-span-4 lg:col-start-9'}>
           {data.text && <p className="t-lead">{data.text}</p>}
           {children}
           {data.link && <TextLink link={data.link} />}
