@@ -45,8 +45,9 @@ export function Section({ block, children, backdrop, dark, flush }: { block: Pic
   );
 }
 
-export function Picture({ image, sizes, className, preload }: { image: ImageValue; sizes: string; className?: string; preload?: boolean }) {
-  return <Image src={mediaUrl(image.path)} alt={image.alt} width={image.width} height={image.height} sizes={sizes} className={className} preload={preload} />;
+// "first" is for the picture at the top of a page, which is fetched before anything else.
+export function Picture({ image, sizes, className, first }: { image: ImageValue; sizes: string; className?: string; first?: boolean }) {
+  return <Image src={mediaUrl(image.path)} alt={image.alt} width={image.width} height={image.height} sizes={sizes} className={className} loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : undefined} />;
 }
 
 // A picture that fills the box it is given. Its entrance and its slow drift are in Motion.tsx
@@ -58,11 +59,11 @@ export function Frame({ image, sizes, className = '', drift }: { image: ImageVal
 const FOCUS = { center: 'object-center', left: 'object-left', 'left-center': 'object-[33%_50%]', 'right-center': 'object-[66%_50%]', right: 'object-right' };
 
 // A picture, or a silent video on top of it, behind the text of a section.
-export function Backdrop({ image, video, settings, labels, preload }: { image: ImageValue | null; video?: ImageValue | null; settings: { shade: string; focus: keyof typeof FOCUS }; labels: Globals['labels']; preload?: boolean }) {
+export function Backdrop({ image, video, settings, labels, first }: { image: ImageValue | null; video?: ImageValue | null; settings: { shade: string; focus: keyof typeof FOCUS }; labels: Globals['labels']; first?: boolean }) {
   const fill = `absolute inset-0 size-full object-cover ${FOCUS[settings.focus]}`;
   return (
     <div className="backdrop" data-shade={settings.shade}>
-      {image && <Picture image={image} sizes="(max-aspect-ratio: 1/1) 180vw, 100vw" className={fill} preload={preload} />}
+      {image && <Picture image={image} sizes="(max-aspect-ratio: 1/1) 180vw, 100vw" className={fill} first={first} />}
       {video && <LoopVideo src={mediaUrl(video.path)} className={fill} playLabel={labels.play} pauseLabel={labels.pause} />}
     </div>
   );

@@ -87,7 +87,7 @@ export async function ProjectView({ slug, draft }: { slug: string; draft: boolea
             </dl>
           )}
         </DetailHeader>
-        {project.cover && <Picture image={project.cover} sizes="100vw" className="h-auto w-full" preload />}
+        {project.cover && <Picture image={project.cover} sizes="100vw" className="h-auto w-full" first />}
         <Chapters items={[[labels.overview, project.overview], [labels.challenge, project.challenge], [labels.strategy, project.strategy], [labels.execution, project.execution]]} />
         {images.length > 0 && (
           <section className="section pt-0!" aria-label={labels.gallery || undefined}>
@@ -126,7 +126,7 @@ export async function ArticleView({ slug, draft }: { slug: string; draft: boolea
             {post.published_at && <time dateTime={post.published_at} className="block">{formatDate(post.published_at)}</time>}
           </p>
         </DetailHeader>
-        {post.cover && <Picture image={post.cover} sizes="100vw" className="h-auto w-full" preload />}
+        {post.cover && <Picture image={post.cover} sizes="100vw" className="h-auto w-full" first />}
         <div className="section">
           <div className="container-page"><RichText text={post.body} level={2} className="mx-auto max-w-3xl text-lg" /></div>
         </div>

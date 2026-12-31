@@ -15,7 +15,7 @@ export function Hero({ block, level, ctx }: BlockProps<'hero'>) {
   const split = layout === 'split' && image;
   const center = align === 'center' && !split;
   return (
-    <Section block={block} dark={Boolean(cover)} backdrop={cover && <Backdrop image={image} video={video} settings={block.settings} labels={ctx.globals.labels} preload={level === 1} />}>
+    <Section block={block} dark={Boolean(cover)} backdrop={cover && <Backdrop image={image} video={video} settings={block.settings} labels={ctx.globals.labels} first={level === 1} />}>
       <div className={split ? 'grid gap-12 lg:grid-cols-12 lg:items-center' : ''}>
         <div className={split ? 'lg:col-span-7' : `grid gap-8 ${center ? 'justify-items-center' : cover ? 'md:gap-10' : 'lg:grid-cols-12 lg:gap-14'}`}>
           <div className={center || split || cover ? '' : 'lg:col-span-12'}>
@@ -32,7 +32,7 @@ export function Hero({ block, level, ctx }: BlockProps<'hero'>) {
             )}
           </div>
         </div>
-        {split && <Picture image={split} sizes="(min-width: 64rem) 40vw, 100vw" className="h-auto w-full lg:col-span-5" preload={level === 1} />}
+        {split && <Picture image={split} sizes="(min-width: 64rem) 40vw, 100vw" className="h-auto w-full lg:col-span-5" first={level === 1} />}
       </div>
     </Section>
   );

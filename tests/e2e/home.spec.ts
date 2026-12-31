@@ -56,6 +56,11 @@ test.describe('loading screen', () => {
 test.describe('for visitors', () => {
   test.use(visitor);
 
+  test('the picture at the top of a page is asked for before the other files', async ({ page }) => {
+    const [head] = (await html(page, '/')).split('<body');
+    expect(head).toMatch(/<link rel="preload" as="image"[^>]*hero\.jpg[^>]*fetchPriority="high"/);
+  });
+
   test('headlines and pictures arrive when they are scrolled to, and nothing stays hidden', async ({ page }) => {
     const errors = watch(page);
     await page.goto('/');

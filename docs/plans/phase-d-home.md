@@ -46,6 +46,6 @@ Measured on a production build on the development machine, not on Vercel.
 | Lighthouse, homepage, desktop | 100 in all four |
 | Screen widths | 17 pages at 14 widths from 320 to 1920 pixels, nothing wider than the screen |
 | Accessibility | All pages and both menus on desktop and phone with axe, no findings |
-| Tests | 30 unit tests and 67 browser tests |
+| Tests | 30 unit tests and 68 browser tests |
 
 To be repeated on the real hosting in phase F: the first visit to a page that is not in the cache, and slow phones.
