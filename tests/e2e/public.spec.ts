@@ -13,7 +13,7 @@ test('every page has its own title, description and address, one main heading an
   for (const route of ROUTES) {
     const response = await page.goto(route);
     expect(response!.status(), route).toBe(200);
-    await expect(page.locator('h1'), route).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1 }), route).toHaveCount(1);
     titles.add(await page.title());
     descriptions.add((await page.locator('meta[name="description"]').getAttribute('content')) ?? '');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://gra-phix.in${route === '/' ? '' : route}`);

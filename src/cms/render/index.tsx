@@ -61,9 +61,11 @@ const LEAD: readonly BlockType[] = ['hero', 'statement', 'split', 'process', 'fe
 export function Blocks({ blocks, ctx, name }: { blocks: Block[]; ctx: Context; name: string }) {
   const shown = blocks.filter(isShown);
   const lead = shown.find((b) => LEAD.includes(b.type) && 'title' in b.data && b.data.title);
+  // Where nothing carries it, the page's name is the main heading, for screen readers only.
+  const { desktop, mobile } = lead?.settings ?? {};
   return (
     <>
-      {!lead && <h1 className="sr-only">{name}</h1>}
+      {!(desktop && mobile) && <h1 className={`sr-only ${desktop ? 'md:hidden' : mobile ? 'max-md:hidden' : ''}`}>{name}</h1>}
       {shown.map((block) => {
         const Render = RENDERERS[block.type] as (props: BlockProps<BlockType>) => ReactNode;
         return <Render key={block.id} block={block} level={block === lead ? 1 : 2} ctx={ctx} />;

@@ -95,6 +95,7 @@ function ServicesItem({ link, menu, path, open, setOpen }: { link: LinkValue; me
   const item = useRef<HTMLLIElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const timer = useRef(0);
+  const away = useRef(true);
   const [shown, setShown] = useState(0);
 
   // The delays keep the menu from opening when the pointer only passes by, and from closing when
@@ -131,8 +132,16 @@ function ServicesItem({ link, menu, path, open, setOpen }: { link: LinkValue; me
     <li
       ref={item}
       className="flex h-full items-center gap-1"
-      onPointerEnter={(e) => e.pointerType === 'mouse' && later(true, 80)}
-      onPointerLeave={(e) => e.pointerType === 'mouse' && later(false, 260)}
+      // While a page changes, the browser reports a resting pointer as gone and back again. So after
+      // a click in here, the menu opens again only for a pointer that really went away.
+      onClickCapture={() => { away.current = false; }}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && away.current && later(true, 80)}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        const { left, right, top, bottom } = e.currentTarget.getBoundingClientRect();
+        if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) away.current = true;
+        later(false, 260);
+      }}
       onBlur={(e) => { if (e.relatedTarget && !item.current?.contains(e.relatedTarget)) now(false); }}
     >
       <SmartLink href={link.href} aria-current={isCurrent(link.href, path)} className="nav-link">{link.label}</SmartLink>

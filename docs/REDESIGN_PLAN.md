@@ -1,10 +1,10 @@
 # GRAPHIX_ redesign: audit and implementation plan
 
-Status: phases A, B and C are done on the branch `redesign/v2`. Phase D is in progress. The live website has only had a fix for `robots.txt`; its database has not been changed.
+Status: phases A to D are done on the branch `redesign/v2`. The live website has only had a fix for `robots.txt`; its database has not been changed.
 
 ## 1. Audit of the site before the redesign
 
-As found on 22 December 2026. Phase C has since closed the gaps in editing, media, drafts and preview.
+As found on 22 December 2026. Phase C has since closed the gaps in editing, media, drafts and preview, and phase D those in the header, loading screen and movement.
 
 **Stack:** Next.js 16 (App Router), React 19, Tailwind v4, Supabase (service-role key on the server). About 2,300 lines of TypeScript and TSX.
 
@@ -30,7 +30,7 @@ As found on 22 December 2026. Phase C has since closed the gaps in editing, medi
 - No newsletter integration.
 - No Playwright or Lighthouse setup in the repo. Testing so far was ad hoc.
 
-**Reference site:** webandcrafts.com is blocked by this session's network policy, so I have not analysed it. The plan works from the brief's own descriptions. If you want the reference analysed, the host needs to be allowed.
+**Reference site:** webandcrafts.com could not be opened during the audit. It was studied before phase D, for structure and pacing only.
 
 **Environment gaps:** Vercel has variables only for Production. Preview deployments have no database connection. All current data is in the production database.
 
@@ -39,7 +39,7 @@ As found on 22 December 2026. Phase C has since closed the gaps in editing, medi
 1. **Branch and testing.** All work is on `redesign/v2`. A separate Supabase project for staging was recommended, but the free plan allows two projects and both are in use. Tests therefore run against a local Supabase database (see "Tests" in `README.md`). Vercel's preview deployments have no database, so they cannot show the new pages yet.
 2. **Content model.** Each page is an ordered list of sections. Every section type has a fixed set of fields, with no free-form HTML or CSS. Details are in `docs/plans/phase-c-cms.md`.
 3. **Media.** Supabase Storage with a public bucket, and alt text for each image.
-4. **Visuals.** SVG and CSS animation, which the brief also prefers for performance. A WebGL hero can be added later as an option.
+4. **Visuals.** Original 3D artwork made from the logo's underscore and diamond, delivered as pictures and one short video. Movement is CSS and a small script. There is no WebGL. Details are in `docs/plans/phase-d-home.md`.
 
 Still open:
 
@@ -53,7 +53,7 @@ Still open:
 | A | Audit (this document) | Approved | Done |
 | B | Design system: type scale (Manrope), spacing, colour tokens, motion rules, reduced-motion support, 100svh section rule | Style guide page renders at all breakpoints | Done |
 | C | Page-block CMS: storage for pages, blocks, media, stats, clients, settings; admin editor for block order, fields, visibility, draft and publish; live preview at desktop, tablet and mobile widths | Edits in the dashboard appear on the preview | Done |
-| D | Homepage built from blocks; header with mega-menu; full-screen mobile menu; preloader tied to real load state | Homepage passes Lighthouse and the responsive matrix | In progress |
+| D | Homepage built from blocks; header with mega-menu; full-screen mobile menu; preloader tied to real load state | Homepage passes Lighthouse and the responsive matrix | Done |
 | E | Inner pages: About, Services and six service pages, Portfolio and project details, Insights and articles, Contact, Privacy, Terms | All routes return 200 with unique metadata |  |
 | F | Performance: remove unused code, optimise images and fonts, server components by default, client components only where interactive | Lighthouse performance target on the homepage and services page |  |
 | G | Testing: Playwright end-to-end suite for every route, CTA, form, admin CRUD, draft/publish, SEO files; responsive matrix (320 to 1920 px); console and hydration errors checked | Suite green | Test suite started in phase C |
@@ -69,8 +69,7 @@ Still open:
 
 ## 5. Carried over to later phases
 
-- **D:** settings for the mega-menu and the loading animation, built together with those features.
-- **E:** breadcrumbs that visitors can see on service pages (search engines already get them), and a table of contents and share links on articles.
+- **E:** pictures for the first section of the inner pages, breadcrumbs that visitors can see on service pages (search engines already get them), and a table of contents and share links on articles.
 - **F:** every public page also carries the text of the 404 page in its data. Vercel runs the server code in the US while the database is in Mumbai; moving the code to Mumbai should make uncached pages faster.
 
 ## 6. Release (phase H)

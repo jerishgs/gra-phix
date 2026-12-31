@@ -75,6 +75,20 @@ test('the services menu works with a mouse', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('the services menu stays closed after its link was used, until the pointer comes back', async ({ page }) => {
+  const link = header(page).getByRole('link', { name: 'Services', exact: true });
+  await page.goto('/about');
+  await link.click();
+  await expect(page).toHaveURL(/\/services$/);
+  await page.waitForTimeout(700); // a browser reports the pointer anew once the page has changed
+  await link.hover({ position: { x: 5, y: 5 } });
+  await page.waitForTimeout(300);
+  await expect(panel(page)).toBeHidden();
+  await page.mouse.move(700, 880);
+  await link.hover();
+  await expect(panel(page)).toBeVisible();
+});
+
 test('the services menu works with a keyboard', async ({ page }) => {
   await page.goto('/about');
   await header(page).getByRole('link', { name: 'Services', exact: true }).focus();

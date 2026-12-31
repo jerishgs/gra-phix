@@ -389,11 +389,13 @@
     color: var(--fg);
     background: var(--surface);
     visibility: hidden;
+    pointer-events: none; /* or a pointer on it would open it again while it closes */
     clip-path: inset(0 0 100% 0);
     transition: clip-path 400ms var(--ease-in-out), visibility 0s 400ms;
   }
   .services-menu[data-open="true"] {
     visibility: visible;
+    pointer-events: auto;
     clip-path: inset(0);
     transition-delay: 0s;
   }

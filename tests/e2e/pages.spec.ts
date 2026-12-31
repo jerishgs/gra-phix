@@ -100,8 +100,11 @@ test('design settings change the section on the website', async ({ page }) => {
   await expect(first).toHaveAttribute('data-bg', 'red');
   await expect(first).toHaveCSS('text-align', 'center');
   await expect(first).toBeVisible();
+  const main = page.getByRole('heading', { level: 1 });
+  await expect(main).toHaveText(['Ideas, insights and perspectives.']);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(first).toBeHidden();
+  await expect(main).toHaveText(['Insights']); // the name of the page stands in for screen readers
 });
 
 test('a section switched off for every screen is hidden, and one click brings it back', async ({ page }) => {

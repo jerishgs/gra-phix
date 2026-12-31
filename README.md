@@ -17,8 +17,8 @@ Everything a visitor can read or see is edited in the dashboard at `/admin`.
 | --- | --- |
 | Pages | The sections of each page: add, reorder, duplicate, hide, delete, and change text, images, links and design |
 | Services, Portfolio, Insights | Service pages, projects and articles |
-| Site settings | Header and menu, footer, contact details, statistics, clients, testimonials, the site-wide call to action, small labels, search and sharing |
-| Media | Images and videos, with their alt text |
+| Site settings | Header and menus, footer, contact details, statistics, clients, testimonials, the site-wide call to action, the loading screen, small labels, search and sharing |
+| Media | Images and videos, with their alt text. The artwork made for the website is always there |
 | Enquiries | Messages from the contact form, with a status and internal notes |
 
 **Drafts.** Changes are saved by themselves and are visible only in the preview next to the form, at desktop, tablet and phone width. **Publish** puts them on the website at once. **Discard changes** goes back to the live version.
@@ -26,6 +26,10 @@ Everything a visitor can read or see is edited in the dashboard at `/admin`.
 **Scheduled articles.** An article with a date in the future appears on that day, within about an hour after midnight in India.
 
 **Web addresses.** When the address of a published service, project or article changes, the old address forwards to the new one.
+
+**Loading screen.** Shows once per visit, on every reload, or never. It follows the real loading of the page and ends after four seconds at the latest.
+
+**Movement.** Each section has an entrance in its design settings. Visitors who ask their device for less motion see everything in place at once.
 
 **Hidden while empty.** Statistics, client logos, testimonials, the phone number, WhatsApp and social profiles start empty and do not show until real values are entered.
 
@@ -39,7 +43,11 @@ Everything a visitor can read or see is edited in the dashboard at `/admin`.
 - To add a section type, describe its fields in `src/cms/blocks.ts` and give it a component in `src/cms/render/index.tsx`.
 - Drafts and published pages are rows in the `documents` table. Rich text is a small set of Markdown, turned into React elements and never into raw HTML.
 - Public pages are built on the first visit and served from the cache until something is published, or for an hour. If the database is down, pages that are already cached stay online.
+- Publishing refreshes all pages twice, at once and five seconds later. The second time catches a page that was being built with the old content.
 - Files go straight from the browser to Supabase Storage, through a link the server signs.
+- The artwork is part of the code: the files are in `public/art` and listed in `src/cms/artwork.ts`.
+- Movement is in `src/components/Motion.tsx` (what starts when a section is reached) and `src/app/globals.css` (what follows the scroll position, and the change from page to page). Without it, every section shows its finished state.
+- `src/components/Loader.tsx` is the loading screen. Its script runs before the page is painted, so it must not use anything from outside its own function.
 
 ## Setup
 
