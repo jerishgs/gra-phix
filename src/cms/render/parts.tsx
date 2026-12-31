@@ -62,7 +62,7 @@ export function Backdrop({ image, video, settings, labels, preload }: { image: I
   const fill = `absolute inset-0 size-full object-cover ${FOCUS[settings.focus]}`;
   return (
     <div className="backdrop" data-shade={settings.shade}>
-      {image && <Picture image={image} sizes="(min-width: 48rem) 100vw, 180vw" className={fill} preload={preload} />}
+      {image && <Picture image={image} sizes="(max-aspect-ratio: 1/1) 180vw, 100vw" className={fill} preload={preload} />}
       {video && <LoopVideo src={mediaUrl(video.path)} className={fill} playLabel={labels.play} pauseLabel={labels.pause} />}
     </div>
   );

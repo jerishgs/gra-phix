@@ -23,7 +23,7 @@ export const ARTWORK: readonly MediaItem[] = [
   art(9, 'web.jpg', 'Layers of a page', 'The parts of a web page floating in front of each other, with one red button', [1600, 1600], 93557),
   art(10, 'glance.jpg', 'One red among many', 'A field of white diamonds with a single red one rising out of it', [1600, 1000], 205513),
   art(11, 'checklist.jpg', 'Checklist', 'Red diamonds next to dark bars, set out like a checklist, with three of five lit', [1600, 1000], 57749),
-  art(12, 'hero.mp4', 'Spiral, moving', 'A spiral of black bars rolling forward', [1600, 900], 61462),
+  art(12, 'hero.mp4', 'Spiral, moving', 'A spiral of black bars rolling forward', [1600, 900], 580766),
 ];
 
 const PATHS = new Set(ARTWORK.map((a) => a.path));

@@ -22,10 +22,12 @@
   --text-h3: clamp(1.25rem, 1vw + 1rem, 1.75rem);
   --text-h2: clamp(2rem, 3.2vw + 1rem, 4rem);
   --text-h1: clamp(2.25rem, 5vw + 1rem, 6rem);
-  --text-display: clamp(min(2.875rem, 13vw), 8.4vw + 0.25rem, 10.5rem);
+  --text-display: clamp(min(2.875rem, 13vw), 8.4vw + 0.25rem, 9.5rem);
 
   --container-page: 104rem;
   --spacing-section: clamp(4.5rem, 8vw, 9rem);
+  /* Around the content of a section that fills the screen: less on low screens. */
+  --spacing-screen: clamp(1.5rem, 10svh - 2rem, 5rem);
   /* The second and third value keep the content clear of a phone's camera cut-out. */
   --spacing-gutter: max(clamp(1.25rem, 4vw, 4rem), env(safe-area-inset-left), env(safe-area-inset-right));
 
@@ -161,19 +163,21 @@
     align-content: center;
     min-height: calc(100vh - var(--header-h));
     min-height: calc(100svh - var(--header-h));
+    padding-block: var(--spacing-screen);
   }
   /* The header lies over the first section of a page, which therefore starts lower. */
-  :is(#main, #main > article) > :nth-child(1 of .section) {
+  :is(.page, .page > article) > :nth-child(1 of .section) {
     padding-top: calc(var(--spacing-section) + var(--header-h));
   }
-  :is(#main, #main > article) > :nth-child(1 of .section)[data-height="screen"] {
+  :is(.page, .page > article) > :nth-child(1 of .section)[data-height="screen"] {
     min-height: 100vh;
     min-height: 100svh;
+    padding-top: calc(var(--spacing-screen) + var(--header-h));
   }
   .section[data-flush] {
     padding-block: 0;
   }
-  :is(#main, #main > article) > :nth-child(1 of .section)[data-flush] {
+  :is(.page, .page > article) > :nth-child(1 of .section)[data-flush] {
     padding-top: var(--header-h);
   }
   .section[data-align="center"] {
@@ -208,6 +212,12 @@
   .btn:hover {
     color: var(--surface);
     background-size: 100% 100%;
+  }
+  /* Two buttons stand side by side on most phones. */
+  @media (width < 30rem) {
+    .btn {
+      padding-inline: 1.0625rem;
+    }
   }
   .section[data-bg="red"] .btn {
     background-color: var(--color-ink);
@@ -302,7 +312,7 @@
     transition: color 300ms;
   }
   .site-header[data-tone="dark"],
-  .site:has(:is(#main, #main > article) > :nth-child(1 of .section):is([data-bg="black"], [data-bg="charcoal"], [data-bg="red"])) > .site-header:not([data-tone]) {
+  .site:has(:is(.page, .page > article) > :nth-child(1 of .section):is([data-bg="black"], [data-bg="charcoal"], [data-bg="red"])) > .site-header:not([data-tone]) {
     --on-dark: 1;
     --surface: var(--color-ink);
     --fg: #fff;
@@ -390,6 +400,9 @@
   .services-menu-link {
     display: block;
     padding-block: 1rem;
+  }
+  .services-menu-link > .t-h3 {
+    font-size: clamp(1.25rem, 1.7vw, 1.625rem);
   }
   .services-menu-link > .t-h3,
   .phone-menu-link {
@@ -576,6 +589,7 @@
     position: relative;
     display: block;
     overflow: clip;
+    background: color-mix(in srgb, var(--fg) 8%, var(--surface));
   }
   .frame > img {
     transition: scale 900ms var(--ease-out);
@@ -614,18 +628,32 @@
       background: linear-gradient(to top, rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.75) 55%, transparent 95%);
     }
   }
-  /* On phones the picture keeps the upper part of the screen and the text stands below it. */
-  @media (width < 48rem) {
+  /* On phones and upright tablets the picture keeps the upper part of the screen and the text
+     stands below it. The shade belongs to the text, so it reaches as high as the text does. */
+  @media (max-aspect-ratio: 1/1) {
     .section[data-height="screen"]:has(> .backdrop) {
       align-content: end;
-      padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+      padding-bottom: calc(clamp(2.5rem, 6vw, 5rem) + env(safe-area-inset-bottom));
+    }
+    .site:has(.whatsapp) .section[data-height="screen"]:has(> .backdrop) {
+      padding-bottom: calc(6.25rem + env(safe-area-inset-bottom));
     }
     .backdrop:is([data-shade="light"], [data-shade="none"]) {
       bottom: auto;
       height: max(66svh, 22rem);
     }
     .backdrop:is([data-shade="light"], [data-shade="none"])::after {
-      background: linear-gradient(to top, var(--color-ink), rgb(11 11 11 / 0.7) 22%, transparent 60%);
+      background: linear-gradient(to top, var(--color-ink), transparent 25%);
+    }
+    .backdrop:is([data-shade="light"], [data-shade="none"]) + .container-page {
+      isolation: isolate;
+    }
+    .backdrop:is([data-shade="light"], [data-shade="none"]) + .container-page::before {
+      content: "";
+      position: absolute;
+      inset: -8rem 0 0;
+      z-index: -1;
+      background: linear-gradient(transparent, rgb(11 11 11 / 0.75) 8rem, rgb(11 11 11 / 0.85));
     }
   }
 
@@ -641,10 +669,53 @@
     color: #fff;
     background: rgb(0 0 0 / 0.55);
   }
+  .whatsapp {
+    position: fixed;
+    right: calc(1.25rem + env(safe-area-inset-right));
+    bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 3.25rem;
+    padding: 0 0.8125rem;
+    border: 2px solid #fff;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #fff;
+    background: var(--color-ink);
+    transition: background-color 200ms;
+  }
+  .whatsapp:hover {
+    background: var(--color-accent-fill);
+  }
+  .whatsapp > svg {
+    width: 1.375rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+  }
+  /* On phones only the sign, so that it covers as little as possible. */
+  @media (width < 48rem), (height < 35rem) {
+    .whatsapp > span {
+      @apply sr-only;
+    }
+  }
+  @media (width >= 48rem) and (height >= 35rem) {
+    .whatsapp {
+      padding: 0 1.25rem;
+    }
+  }
   .site:has(.whatsapp) .play-button {
     bottom: 6rem;
   }
-  @media (width < 48rem) {
+  .site-footer {
+    padding-bottom: 2.5rem;
+  }
+  .site-footer:has(.whatsapp) {
+    padding-bottom: 6.5rem;
+  }
+  @media (max-aspect-ratio: 1/1) {
     .section > .backdrop > .play-button {
       top: calc(var(--header-h) + 0.5rem);
       bottom: auto;
@@ -658,7 +729,7 @@
   }
   .split > .frame {
     aspect-ratio: 4 / 5;
-    max-height: 80svh;
+    max-height: 60svh;
     width: 100%;
   }
   .split-text {
@@ -697,10 +768,27 @@
   .stage-intro {
     padding: var(--spacing-section) var(--spacing-gutter) 0;
   }
+  .stage-intro .t-h2 {
+    max-width: 11em;
+    font-size: clamp(2rem, 1.6vw + 1.625rem, 4rem);
+  }
   .stage-picture {
     position: relative;
     display: block;
     aspect-ratio: 1;
+  }
+  span.wipe {
+    background: var(--color-ink);
+  }
+  span.wipe::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 24%;
+    aspect-ratio: 1;
+    margin: auto;
+    rotate: 45deg;
+    background: var(--color-accent);
   }
   .stage-text {
     display: block;
@@ -750,7 +838,13 @@
       padding-block: 2rem 3rem;
     }
   }
-  @media (width >= 64rem) and (height >= 35rem) {
+  /* An upright tablet has room for a larger picture. */
+  @media (width >= 48rem) and (max-aspect-ratio: 1/1) and (height >= 35rem) {
+    .stage {
+      --picture: 54svh;
+    }
+  }
+  @media (width >= 64rem) and (min-aspect-ratio: 1/1) and (height >= 35rem) {
     .stage {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-rows: auto;
@@ -776,6 +870,16 @@
   @media (height < 35rem) {
     .stage .wipe {
       clip-path: none;
+    }
+    @media (width >= 40rem) {
+      .stage > ul > li {
+        display: grid;
+        grid-template-columns: 2fr 3fr;
+        align-items: center;
+      }
+      .stage-intro {
+        padding-bottom: 3rem;
+      }
     }
   }
 
@@ -1033,13 +1137,13 @@
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     /* The picture of the first section stays behind while the page moves on. */
-    :is(#main, #main > article) > :nth-child(1 of .section) > .backdrop {
+    :is(.page, .page > article) > :nth-child(1 of .section) > .backdrop {
       animation: stay linear both;
       animation-timeline: view();
       animation-range: exit;
     }
     /* Later ones open from a line. */
-    :is(#main, #main > article) > .section ~ .section > .backdrop {
+    :is(.page, .page > article) > .section ~ .section > .backdrop {
       animation: open-wide linear both;
       animation-timeline: view();
       animation-range: entry 15% entry 95%;
@@ -1290,9 +1394,65 @@
   }
 }
 
+/* ------------------------------------------------------------------
+   Page changes: the next page opens from the line under the header,
+   over the one before it. The header and the WhatsApp button stay on
+   top; the old footer stays below until it is covered.
+   ------------------------------------------------------------------ */
+html:active-view-transition {
+  .site-header {
+    view-transition-name: header;
+  }
+  .site-footer {
+    view-transition-name: footer;
+  }
+  .whatsapp {
+    view-transition-name: whatsapp;
+  }
+}
+/* A menu that closes uncovers the next page by itself, so nothing may lie on top of it. */
+html:active-view-transition-type(menu) :is(.site-header, .site-footer, .whatsapp) {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(header),
+::view-transition-group(whatsapp) {
+  z-index: 1;
+}
+::view-transition-group(footer) {
+  animation-duration: 450ms;
+  animation-timing-function: step-end;
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation: none;
+}
+::view-transition-old(header),
+::view-transition-old(whatsapp),
+::view-transition-new(footer) {
+  display: none;
+}
+::view-transition-new(.page) {
+  animation: open-page 450ms var(--ease-in-out);
+}
+@keyframes open-page {
+  from {
+    clip-path: inset(0 0 calc(100% - var(--header-h)) 0);
+  }
+  to {
+    clip-path: inset(0 0 calc(100% - 100vh) 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  ::view-transition-group(footer),
+  ::view-transition-new(.page) {
+    animation: none;
   }
   *,
   *::before,

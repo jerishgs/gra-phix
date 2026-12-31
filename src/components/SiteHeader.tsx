@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import type { LinkValue } from '@/cms/fields';
 import SmartLink from './SmartLink';
 
@@ -21,12 +21,18 @@ const MENU_NAME = 'Services menu';
 const usePath = () => usePathname().replace(/^\/admin\/preview/, '') || '/';
 const isCurrent = (href: string, path: string) => (href === path ? 'page' : href !== '/' && path.startsWith(`${href}/`) ? true : undefined);
 
+// Menus uncover the next page as they close.
+const MenuLink = (props: ComponentProps<typeof SmartLink>) => <SmartLink {...props} transitionTypes={['menu']} />;
+
+// What follows a change of page has to happen together with it, so those are layout effects:
+// React holds back ordinary effects until the next page has opened.
+
 // Clear over the first section of a page, then in the colour of the section at its lower edge.
 // Until this has run, the style sheet picks the colour from the page's first section.
 function useTone(header: RefObject<HTMLElement | null>) {
   const path = usePathname();
   const [state, setState] = useState<{ dark?: boolean; solid?: boolean }>({});
-  useEffect(() => {
+  useLayoutEffect(() => {
     let frame = 0;
     const update = () => {
       frame = 0;
@@ -40,7 +46,7 @@ function useTone(header: RefObject<HTMLElement | null>) {
       setState((s) => (s.dark === next.dark && s.solid === next.solid ? s : next));
     };
     const later = () => { frame ||= requestAnimationFrame(update); };
-    update();
+    later();
     window.addEventListener('scroll', later, { passive: true });
     window.addEventListener('resize', later);
     return () => {
@@ -102,7 +108,7 @@ function ServicesItem({ link, menu, path, open, setOpen }: { link: LinkValue; me
     setOpen(next);
   }, [setOpen]);
 
-  useEffect(() => now(false), [path, now]);
+  useLayoutEffect(() => now(false), [path, now]);
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -136,15 +142,15 @@ function ServicesItem({ link, menu, path, open, setOpen }: { link: LinkValue; me
           <div className="col-span-3 flex flex-col items-start gap-5 pr-4">
             {menu.title && <p className="t-h3">{menu.title}</p>}
             {menu.text && <p className="text-soft">{menu.text}</p>}
-            {menu.link && <SmartLink href={menu.link.href} className="link mt-auto">{menu.link.label}</SmartLink>}
+            {menu.link && <MenuLink href={menu.link.href} className="link mt-auto">{menu.link.label}</MenuLink>}
           </div>
-          <ul className="col-span-9 grid grid-cols-2 content-start gap-x-8 xl:col-span-6">
+          <ul className="-my-4 col-span-9 grid grid-cols-2 content-start gap-x-8 xl:col-span-6">
             {menu.services.map((s, i) => (
               <li key={s.href}>
-                <SmartLink href={s.href} aria-current={isCurrent(s.href, path)} onPointerEnter={() => setShown(i)} onFocus={() => setShown(i)} className="services-menu-link">
+                <MenuLink href={s.href} aria-current={isCurrent(s.href, path)} onPointerEnter={() => setShown(i)} onFocus={() => setShown(i)} className="services-menu-link">
                   <span className="t-h3">{s.title}</span>
-                  <span className="mt-1.5 block text-[0.9375rem] leading-snug text-soft">{s.summary}</span>
-                </SmartLink>
+                  <span className="mt-2.5 block text-[0.9375rem] leading-snug text-soft">{s.summary}</span>
+                </MenuLink>
               </li>
             ))}
           </ul>
@@ -166,7 +172,7 @@ function PhoneMenu({ ref, path, links, button, menu, contact, logo }: Omit<Props
   const [services, setServices] = useState(false);
   const close = useCallback(() => ref.current?.close(), [ref]);
 
-  useEffect(close, [path, close]);
+  useLayoutEffect(close, [path, close]);
   useEffect(() => {
     const wide = window.matchMedia('(min-width: 64rem)');
     wide.addEventListener('change', close);
@@ -183,7 +189,7 @@ function PhoneMenu({ ref, path, links, button, menu, contact, logo }: Omit<Props
     <dialog ref={ref} aria-label="Menu" onClick={onClick} onClose={() => setServices(false)} className="phone-menu on-dark">
       <div className="container-page flex min-h-full flex-col">
         <div className="sticky top-0 z-10 flex h-(--header-h) shrink-0 items-center justify-between bg-surface">
-          <SmartLink href="/" className="shrink-0">{logo}</SmartLink>
+          <MenuLink href="/" className="shrink-0">{logo}</MenuLink>
           <button type="button" aria-label="Close menu" onClick={close} className="menu-button" data-open><span /><span /></button>
         </div>
         <nav aria-label="Main" className="my-auto py-6">
@@ -193,13 +199,13 @@ function PhoneMenu({ ref, path, links, button, menu, contact, logo }: Omit<Props
               return (
                 <li key={i} className="phone-menu-item" style={{ '--i': i } as CSSProperties}>
                   <div className="flex items-center justify-between gap-4">
-                    <SmartLink href={l.href} aria-current={isCurrent(l.href, path)} className="phone-menu-link">{l.label}</SmartLink>
+                    <MenuLink href={l.href} aria-current={isCurrent(l.href, path)} className="phone-menu-link">{l.label}</MenuLink>
                     {list && <button type="button" aria-label={MENU_NAME} aria-expanded={services} aria-controls="phone-services" onClick={() => setServices(!services)} className="flex size-12 shrink-0 items-center justify-center"><Chevron /></button>}
                   </div>
                   {list && (
                     <div id="phone-services" className="unfold" data-open={services}>
                       <ul>
-                        {list.map((s) => <li key={s.href}><SmartLink href={s.href} aria-current={isCurrent(s.href, path)} className="block py-2.5 text-lg font-semibold text-soft aria-[current]:text-fg">{s.title}</SmartLink></li>)}
+                        {list.map((s) => <li key={s.href}><MenuLink href={s.href} aria-current={isCurrent(s.href, path)} className="block py-2.5 text-lg font-semibold text-soft aria-[current]:text-fg">{s.title}</MenuLink></li>)}
                       </ul>
                     </div>
                   )}
@@ -209,9 +215,9 @@ function PhoneMenu({ ref, path, links, button, menu, contact, logo }: Omit<Props
           </ul>
         </nav>
         <div className="space-y-6 pb-8">
-          {button && <SmartLink href={button.href} className="btn w-full sm:w-auto">{button.label}</SmartLink>}
+          {button && <MenuLink href={button.href} className="btn w-full sm:w-auto">{button.label}</MenuLink>}
           <ul className="flex flex-wrap gap-x-7 gap-y-1">
-            {contact.map((l, i) => <li key={i}><SmartLink href={l.href} className="inline-block py-1.5 font-semibold text-soft">{l.label}</SmartLink></li>)}
+            {contact.map((l, i) => <li key={i}><MenuLink href={l.href} className="inline-block py-1.5 font-semibold text-soft">{l.label}</MenuLink></li>)}
           </ul>
         </div>
       </div>

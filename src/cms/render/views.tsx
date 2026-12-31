@@ -2,6 +2,7 @@ import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import JsonLd from '@/components/JsonLd';
+import PageChange from '@/components/PageChange';
 import SmartLink from '@/components/SmartLink';
 import { findRecord, findRedirect, listed } from '@/lib/content';
 import { articleData, breadcrumbData, organisationData, pageMetadata, serviceData } from '@/lib/seo';
@@ -31,10 +32,10 @@ export async function PageView({ name, draft }: { name: PageName; draft: boolean
   const [page, globals] = await Promise.all([getPage(name, draft), getGlobals(draft)]);
   if (!page) notFound();
   return (
-    <>
+    <PageChange>
       {name === 'home' && <JsonLd data={organisationData(globals)} />}
       <Blocks blocks={page.blocks} ctx={{ draft, globals }} name={PAGES[name].name} />
-    </>
+    </PageChange>
   );
 }
 
@@ -51,11 +52,11 @@ export async function ServiceView({ slug, draft }: { slug: string; draft: boolea
   const [page, globals] = await Promise.all([getServicePage(service, draft), getGlobals(draft)]);
   const path = `/services/${service.slug}`;
   return (
-    <>
+    <PageChange>
       <JsonLd data={serviceData(globals, service.title, service.intro, path)} />
       <JsonLd data={breadcrumbData(PAGES.services, { name: service.title, path })} />
       <Blocks blocks={page.blocks} ctx={{ draft, globals, service }} name={service.title} />
-    </>
+    </PageChange>
   );
 }
 
@@ -76,7 +77,7 @@ export async function ProjectView({ slug, draft }: { slug: string; draft: boolea
   ].filter(([label, value]) => label && value);
   const images = project.gallery.flatMap((g) => (g.image ? [g.image] : []));
   return (
-    <>
+    <PageChange>
       <JsonLd data={breadcrumbData(PAGES.portfolio, { name: project.title, path: `/portfolio/${project.slug}` })} />
       <article>
         <DetailHeader back={PAGES.portfolio} category={project.category} title={project.title} text={project.summary}>
@@ -99,7 +100,7 @@ export async function ProjectView({ slug, draft }: { slug: string; draft: boolea
       </article>
       <RelatedProjects project={project} projects={projects} labels={labels} />
       <ClosingCall ctx={{ draft, globals }} />
-    </>
+    </PageChange>
   );
 }
 
@@ -115,7 +116,7 @@ export async function ArticleView({ slug, draft }: { slug: string; draft: boolea
   const { labels } = globals;
   const path = `/insights/${post.slug}`;
   return (
-    <>
+    <PageChange>
       <JsonLd data={articleData(globals, post, path)} />
       <JsonLd data={breadcrumbData(PAGES.insights, { name: post.title, path })} />
       <article>
@@ -132,7 +133,7 @@ export async function ArticleView({ slug, draft }: { slug: string; draft: boolea
       </article>
       <RelatedArticles post={post} posts={posts} labels={labels} />
       <ClosingCall ctx={{ draft, globals }} />
-    </>
+    </PageChange>
   );
 }
 

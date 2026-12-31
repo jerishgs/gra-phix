@@ -33,8 +33,9 @@ export const viewport: Viewport = { themeColor: '#0b0b0b', viewportFit: 'cover' 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // The loading screen puts its state here before React starts.
-    <html lang="en" className={`${manrope.variable} ${manropeMore.variable}`} suppressHydrationWarning>
+    // The loading screen puts its state here before React starts. The attribute makes a new page
+    // start at its top at once; only links within a page scroll smoothly.
+    <html lang="en" data-scroll-behavior="smooth" className={`${manrope.variable} ${manropeMore.variable}`} suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );

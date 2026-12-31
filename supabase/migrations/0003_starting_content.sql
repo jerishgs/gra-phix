@@ -397,7 +397,9 @@ select key, content::jsonb, content::jsonb, now() from (values
     "title": "Let’s create something meaningful."
    },
    "settings": {
-    "background": "red"
+    "background": "red",
+    "shade": "light",
+    "focus": "right-center"
    }
   }
  ]
@@ -508,7 +510,9 @@ select key, content::jsonb, content::jsonb, now() from (values
     "title": "Let’s discuss your next project."
    },
    "settings": {
-    "background": "red"
+    "background": "red",
+    "shade": "light",
+    "focus": "right-center"
    }
   }
  ]
@@ -542,7 +546,11 @@ select key, content::jsonb, content::jsonb, now() from (values
    "id": "cta",
    "type": "cta",
    "enabled": true,
-   "data": {}
+   "data": {},
+   "settings": {
+    "shade": "light",
+    "focus": "right-center"
+   }
   }
  ]
 }$json$),
@@ -574,7 +582,11 @@ select key, content::jsonb, content::jsonb, now() from (values
    "id": "cta",
    "type": "cta",
    "enabled": true,
-   "data": {}
+   "data": {},
+   "settings": {
+    "shade": "light",
+    "focus": "right-center"
+   }
   }
  ]
 }$json$),
@@ -646,7 +658,9 @@ select key, content::jsonb, content::jsonb, now() from (values
     }
    },
    "settings": {
-    "height": "auto"
+    "height": "auto",
+    "shade": "light",
+    "focus": "right-center"
    }
   }
  ]
@@ -1005,7 +1019,11 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
    "id": "cta",
    "type": "cta",
    "enabled": true,
-   "data": {}
+   "data": {},
+   "settings": {
+    "shade": "light",
+    "focus": "right-center"
+   }
   }
  ]
 }$json$),
@@ -1136,7 +1154,11 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
    "id": "cta",
    "type": "cta",
    "enabled": true,
-   "data": {}
+   "data": {},
+   "settings": {
+    "shade": "light",
+    "focus": "right-center"
+   }
   }
  ]
 }$json$),
@@ -1267,7 +1289,11 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
    "id": "cta",
    "type": "cta",
    "enabled": true,
-   "data": {}
+   "data": {},
+   "settings": {
+    "shade": "light",
+    "focus": "right-center"
+   }
   }
  ]
 }$json$),
@@ -1398,7 +1424,11 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
    "id": "cta",
    "type": "cta",
    "enabled": true,
-   "data": {}
+   "data": {},
+   "settings": {
+    "shade": "light",
+    "focus": "right-center"
+   }
   }
  ]
 }$json$),
@@ -1529,7 +1559,11 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
    "id": "cta",
    "type": "cta",
    "enabled": true,
-   "data": {}
+   "data": {},
+   "settings": {
+    "shade": "light",
+    "focus": "right-center"
+   }
   }
  ]
 }$json$),
@@ -1660,7 +1694,11 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
    "id": "cta",
    "type": "cta",
    "enabled": true,
-   "data": {}
+   "data": {},
+   "settings": {
+    "shade": "light",
+    "focus": "right-center"
+   }
   }
  ]
 }$json$)

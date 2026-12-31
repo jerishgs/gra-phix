@@ -11,6 +11,29 @@ const colours = (page: Page) => header(page).evaluate((h) => ({ text: getCompute
 const WHITE = 'rgb(255, 255, 255)';
 const INK = 'rgb(11, 11, 11)';
 
+// Notes what moves, whether the header is lifted above both pages, and how far the new page is
+// scrolled, whenever one page changes to the next.
+async function watchChanges(page: Page) {
+  await page.addInitScript(() => {
+    const changes: unknown[] = [];
+    const start = Document.prototype.startViewTransition;
+    Document.prototype.startViewTransition = function (...args) {
+      const change = start.apply(this, args);
+      void change.ready.then(() => {
+        const names = document.getAnimations().filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith('::view-transition')).map((a) => (a as CSSAnimation).animationName);
+        changes.push({
+          moving: names.filter((name) => name && !name.startsWith('-ua-')),
+          headerLifted: getComputedStyle(document.querySelector('header')!).viewTransitionName !== 'none',
+          scrolled: window.scrollY,
+        });
+      });
+      return change;
+    };
+    Object.assign(window, { changes });
+  });
+  return () => page.evaluate(() => (window as unknown as { changes: unknown[] }).changes);
+}
+
 test('the header is clear over the first section, then takes the colour of the section below it', async ({ page }) => {
   await page.goto('/');
   await expect.poll(() => colours(page)).toMatchObject({ text: WHITE, solid: 0 });
@@ -74,6 +97,22 @@ test('the services menu works with a keyboard', async ({ page }) => {
   await expect(panel(page)).toBeHidden();
 });
 
+test('the next page opens over the one before it, from its top, while the header stays in place', async ({ browser }) => {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    const page = await (await browser.newContext({ reducedMotion })).newPage();
+    const changes = await watchChanges(page);
+    await page.goto('http://localhost:3200/about');
+    await expect(page.locator('.loader')).toBeHidden();
+    await page.evaluate(() => window.scrollTo({ top: 1500, behavior: 'instant' }));
+    await header(page).getByRole('link', { name: 'Services', exact: true }).click();
+    await expect(page).toHaveURL(/\/services$/);
+    await expect.poll(changes).toEqual([{ moving: reducedMotion === 'reduce' ? [] : ['open-page'], headerLifted: true, scrolled: 0 }]);
+    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+    await page.getByRole('main').getByRole('link', { name: 'Explore service' }).first().click(); // answers straight away
+    await expect(page).toHaveURL(/\/services\/.+/);
+  }
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
   const menu = (page: Page) => page.getByRole('dialog', { name: 'Menu' });
@@ -119,6 +158,17 @@ test.describe('on a phone', () => {
     await button(page).click();
     await expect(menu(page).getByRole('link', { name: 'About', exact: true })).toHaveAttribute('aria-current', 'page');
     await menu(page).getByRole('link', { name: 'About', exact: true }).click();
+    await expect(menu(page)).toBeHidden();
+  });
+
+  test('the menu uncovers the next page as it closes', async ({ page }) => {
+    const changes = await watchChanges(page);
+    await page.goto('/about');
+    await page.evaluate(() => window.scrollTo({ top: 1500, behavior: 'instant' })); // the header is white there
+    await button(page).click();
+    await menu(page).getByRole('link', { name: 'Contact', exact: true }).click();
+    await expect(page).toHaveURL(/\/contact$/);
+    await expect.poll(changes).toEqual([{ moving: [], headerLifted: false, scrolled: 0 }]); // or it would lie on top of the menu
     await expect(menu(page)).toBeHidden();
   });
 

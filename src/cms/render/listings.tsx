@@ -46,7 +46,7 @@ function ServiceStage({ services, level, label }: { services: Service[]; level: 
       {services.map((s, i) => (
         <li key={s.id} style={{ '--i': i } as CSSProperties}>
           <span className="stage-picture">
-            {s.image ? <Picture image={s.image} sizes="(min-width: 64rem) 50vw, 100vw" className="wipe" /> : <span aria-hidden className={`wipe ${PANELS[i % 3]}`} />}
+            {s.image ? <Picture image={s.image} sizes="(min-width: 64rem) 50vw, 100vw" className="wipe" /> : <span aria-hidden className="wipe" />}
           </span>
           <SmartLink href={`/services/${s.slug}`} className="stage-text group" data-item>
             <span className="stage-number">{number(i)}</span>

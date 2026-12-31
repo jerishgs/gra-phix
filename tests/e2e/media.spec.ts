@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ARTWORK } from '../../src/cms/artwork';
 import { db, html, openEditor, preview, publish, refreshed, saved } from './helpers';
 
 const drop = (page: Page, name: string, mimeType: string, buffer: Buffer) => page.getByLabel('Choose files to upload').setInputFiles({ name, mimeType, buffer });
@@ -52,6 +53,21 @@ test('files can be uploaded, described, found and deleted', async ({ page }) => 
   expect((await page.request.get(address)).ok()).toBe(false);
 });
 
+test('the artwork made for the website is always in the library', async ({ page }) => {
+  await page.goto('/admin/media');
+  for (const { name, path } of ARTWORK) {
+    const file = page.locator('ul button[aria-pressed]').filter({ has: page.getByText(name, { exact: true }) });
+    await file.scrollIntoViewIfNeeded();
+    await expect.poll(() => file.locator('img, video').evaluate((el) => (el as HTMLImageElement).naturalWidth || (el as HTMLVideoElement).videoWidth), path).toBeGreaterThan(0);
+  }
+  await page.getByLabel('Search files').fill('cut from a block');
+  const list = page.locator('ul button[aria-pressed]');
+  await expect(list).toHaveCount(1);
+  await list.click();
+  await expect(page.getByText('It cannot be changed or deleted here.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+});
+
 test('unsuitable files are refused with the reason', async ({ page }) => {
   await page.goto('/admin/media');
   await drop(page, 'notes.txt', 'text/plain', Buffer.from('hello'));
@@ -78,6 +94,9 @@ test('images and videos in a project reach the website, and are protected while 
   await page.getByRole('button', { name: 'Add image' }).click();
   await page.getByRole('group', { name: 'Image (required)' }).getByRole('button', { name: 'Choose image' }).click();
   await page.getByRole('dialog').getByRole('button', { name: /project-cover\.png/ }).click(); // reuse from the library
+  await page.getByRole('button', { name: 'Add image' }).click();
+  await page.getByRole('group', { name: 'Image (required)' }).getByRole('button', { name: 'Choose image' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /Diamond cut from a block/ }).click(); // or from the site's own artwork
   await saved(page);
   await expect(preview(page).getByAltText('The finished cover')).toBeVisible();
   await publish(page);
@@ -85,6 +104,7 @@ test('images and videos in a project reach the website, and are protected while 
   await page.goto('/portfolio/picture-project');
   const cover = page.getByAltText('The finished cover');
   await expect.poll(() => cover.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  await expect(page.locator('main img[src*="art%2Fbranding.jpg"]')).toHaveCount(1);
   await expect.poll(() => html(page, '/portfolio/picture-project')).toMatch(/property="og:image" content="[^"]+\.png"/);
 
   await page.goto('/admin/media');

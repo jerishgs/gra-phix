@@ -46,7 +46,6 @@ export default async function SiteShell({ draft, loader = true, children }: { dr
   return (
     <div className="site flex min-h-svh flex-col">
       {loader && <Loader settings={globals.loader} logo={header.logoLight} />}
-      <Motion />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-white focus:px-4 focus:py-2">Skip to content</a>
       <SiteHeader
         links={nav}
@@ -64,7 +63,7 @@ export default async function SiteShell({ draft, loader = true, children }: { dr
 
       <main id="main" className="flex-1">{children}</main>
 
-      <footer className="section pb-10!" data-bg="charcoal">
+      <footer className="section site-footer" data-bg="charcoal">
         <div className="container-page">
           <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-12">
             {footer.text && <p className="t-h3 max-w-lg text-balance sm:col-span-2 lg:col-span-5">{footer.text}</p>}
@@ -86,9 +85,11 @@ export default async function SiteShell({ draft, loader = true, children }: { dr
           </div>
         </div>
         {contact.whatsapp && contact.whatsappButton && contact.whatsappLabel && (
-          <SmartLink href={whatsappUrl(contact.whatsapp)} className="whatsapp fixed right-5 bottom-5 z-30 border-2 border-white bg-ink px-5 py-3 text-sm font-bold text-white hover:bg-accent-fill">{contact.whatsappLabel}</SmartLink>
+          <SmartLink href={whatsappUrl(contact.whatsapp)} className="whatsapp"><svg aria-hidden viewBox="0 0 24 24"><path d="M3 4h18v13H11.5L7 21v-4H3z" /></svg><span>{contact.whatsappLabel}</span></SmartLink>
         )}
       </footer>
+      {/* Last, so that a new page has been scrolled to its top before this looks at it. */}
+      <Motion />
     </div>
   );
 }

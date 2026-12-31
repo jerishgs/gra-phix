@@ -54,6 +54,23 @@ test('contact details appear across the website once they are valid', async ({ p
   await publish(page);
   const contact = await refreshed(page, '/contact', 'href="tel:+910000000000"');
   expect(contact).toContain('href="https://wa.me/910000000001"');
+  // The fixed WhatsApp button covers neither the buttons at the top of the homepage nor the last
+  // lines of a page.
+  await refreshed(page, '/', 'class="whatsapp"');
+  await page.goto('/');
+  const isClearOf = (selector: string, end: boolean) => page.evaluate(([selector, end]) => {
+    window.scrollTo({ top: end ? document.documentElement.scrollHeight : 0, behavior: 'instant' });
+    const sign = document.querySelector('.whatsapp')!.getBoundingClientRect();
+    return [...document.querySelectorAll(selector as string)].every((el) => {
+      const box = el.getBoundingClientRect();
+      return box.right <= sign.left || box.left >= sign.right || box.bottom <= sign.top || box.top >= sign.bottom;
+    });
+  }, [selector, end] as const);
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390], [820, 1180], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => isClearOf('#hero .btn', false), `top at ${width}`).toBe(true);
+    await expect.poll(() => isClearOf('footer .container-page > :last-child > *', true), `end at ${width}`).toBe(true);
+  }
 });
 
 test('statistics stay hidden until they are entered and switched on', async ({ page }) => {

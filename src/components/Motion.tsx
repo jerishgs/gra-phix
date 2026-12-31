@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 
 // Movement for the sections, which are plain HTML from the server. Entrances play once, when a
 // part is scrolled to. A part is only ever hidden while it is still below the screen, so without
@@ -86,12 +86,26 @@ function entrances(stop: AbortSignal) {
   stop.addEventListener('abort', () => observer.disconnect());
 }
 
+// Browsers leave out a picture that is clipped away, and most of ours open from a line. So they
+// are fetched when their section is one screen away.
+function fetchAhead(stop: AbortSignal) {
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      observer.unobserve(target);
+      for (const image of target.querySelectorAll('img')) if (image.closest('.section') === target) image.loading = 'eager';
+    }
+  }, { rootMargin: '100% 0px' });
+  for (const section of document.querySelectorAll('main .section')) observer.observe(section);
+  stop.addEventListener('abort', () => observer.disconnect());
+}
+
 // Marks the item that has been scrolled to, or that is pointed at or focused.
 function follow(stop: AbortSignal) {
   for (const list of document.querySelectorAll<HTMLElement>('.stage > ul')) {
     const items = [...list.querySelectorAll<HTMLElement>('[data-item]')];
     const mark = (item: Element) => items.forEach((i) => i.closest('li')!.toggleAttribute('data-active', i === item));
-    const observer = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && mark(e.target)), { rootMargin: '-60% 0px -40%' });
+    const observer = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && mark(e.target)), { rootMargin: '-70% 0px -30%' });
     for (const item of items) {
       observer.observe(item);
       item.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && mark(item), { signal: stop });
@@ -134,9 +148,11 @@ function pointer(stop: AbortSignal) {
 export default function Motion() {
   const path = usePathname();
 
-  useEffect(() => {
+  // Before the next page is shown; React would run an ordinary effect after it has opened.
+  useLayoutEffect(() => {
     const ending = new AbortController();
     const { signal } = ending;
+    fetchAhead(signal);
     follow(signal);
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       entrances(signal);

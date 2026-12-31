@@ -91,6 +91,15 @@ test.describe('for visitors', () => {
     }
   });
 
+  test('pictures are fetched one screen ahead, so that nothing opens empty', async ({ page }) => {
+    await page.goto('/');
+    await expect(loader(page)).toBeHidden();
+    for (const id of ['about', 'services', 'insights', 'cta']) {
+      await page.evaluate((section) => window.scrollTo({ top: document.getElementById(section)!.getBoundingClientRect().top + window.scrollY - window.innerHeight * 1.6, behavior: 'instant' }), id);
+      await expect.poll(() => page.locator(`#${id} img`).evaluateAll((all) => all.length > 0 && all.every((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)), id).toBe(true);
+    }
+  });
+
   test('the services show their picture as they are reached, pointed at or focused', async ({ page }) => {
     await page.goto('/');
     await expect(loader(page)).toBeHidden();
