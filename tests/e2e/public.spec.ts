@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { WIDTHS, db, watch } from './helpers';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -29,6 +29,23 @@ test('every page has its own title, description and address, one main heading an
   expect(errors).toEqual([]);
 });
 
+// Texts, pictures and controls that reach past the left or right edge. Sections with a picture behind them cut
+// off what is too wide, so the page does not scroll sideways and the visitor just misses something.
+const cutOff = (page: Page) => page.evaluate(() => {
+  const found: string[] = [];
+  const shown = (el: Element) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('.sr-only, .loader, [aria-hidden="true"], dialog:not([open])');
+  const check = (name: string, box: DOMRect) => { if (box.width > 1 && (box.left < -1 || box.right > document.documentElement.clientWidth + 1)) found.push(`${name} ${Math.round(box.left)} to ${Math.round(box.right)}`); };
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let text = texts.nextNode() as Text | null; text; text = texts.nextNode() as Text | null) {
+    if (!text.data.trim() || !shown(text.parentElement!)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    for (const box of range.getClientRects()) check(text.data.trim().slice(0, 40), box);
+  }
+  for (const el of document.querySelectorAll('img, video, svg, a, button, input, textarea, select')) if (shown(el)) check(el.outerHTML.slice(0, 80), el.getBoundingClientRect());
+  return found;
+});
+
 for (const [i, routes] of [ROUTES.slice(0, 6), ROUTES.slice(6)].entries()) {
   test(`nothing is wider than the screen, from 320 to 1920 pixels (${i + 1})`, async ({ page }) => {
     for (const route of routes) {
@@ -36,6 +53,7 @@ for (const [i, routes] of [ROUTES.slice(0, 6), ROUTES.slice(6)].entries()) {
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${route} at ${width}`).toBeLessThanOrEqual(0);
+        expect(await cutOff(page), `${route} at ${width}`).toEqual([]);
       }
     }
   });

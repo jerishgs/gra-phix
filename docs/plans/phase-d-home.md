@@ -44,7 +44,7 @@ Measured on a production build on the development machine, not on Vercel.
 | --- | --- |
 | Lighthouse, homepage, phone | Performance 100, accessibility 100, best practices 100, SEO 100. Largest element after 1.4 s, 80 ms blocked, no layout shift |
 | Lighthouse, homepage, desktop | 100 in all four |
-| Screen widths | 17 pages at 14 widths from 320 to 1920 pixels, nothing wider than the screen |
+| Screen widths | All 14 pages and the not-found page at 14 widths from 320 to 1920 pixels: no sideways scrolling, and no text, picture or button cut off at an edge |
 | Accessibility | All pages and both menus on desktop and phone with axe, no findings |
 | Tests | 30 unit tests and 68 browser tests |
 
