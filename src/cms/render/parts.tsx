@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import LoopVideo from '@/components/LoopVideo';
 import SmartLink from '@/components/SmartLink';
 import { mediaUrl } from '@/lib/media-url';
@@ -11,9 +11,16 @@ import { parseMarkdown, plainText, type Inline } from '../markdown';
 export type Level = 1 | 2 | 3 | 4;
 type Tag = 'h1' | 'h2' | 'h3' | 'h4';
 
-export function Heading({ level, className, children, id }: { level: Level; className?: string; children: ReactNode; id?: string }) {
+// About how wide a letter is in the bold type of the headlines, in em, and rather too wide than too narrow.
+const letter = (c: string) => (/[ijlI.,:;!'’]/.test(c) ? 0.28 : /[frt]/.test(c) ? 0.4 : /[aceksvxyz]/.test(c) ? 0.57 : /[mwMW]/.test(c) ? 0.9 : /\p{Lu}/u.test(c) ? 0.71 : 0.61);
+const widestWord = (text: string) => 1.02 * Math.max(...text.split(/[\s\u00ad\u2013\u2014/-]+/).map((word) => [...word].reduce((sum, c) => sum + letter(c), 0)));
+
+// "lit" lights its words up while they are scrolled into place. The width of its widest word keeps a
+// headline from being larger than its line allows (--fit in globals.css).
+export function Heading({ level, className, children, id, lit }: { level: Level; className?: string; children: ReactNode; id?: string; lit?: boolean }) {
   const H = `h${level}` as Tag;
-  return <H id={id} className={className}>{children}</H>;
+  const text = [children].flat().filter((c) => typeof c === 'string').join(' ');
+  return <H id={id} className={className} style={text ? { '--word': widestWord(text).toFixed(2) } as CSSProperties : undefined}>{lit ? <Lit>{children}</Lit> : children}</H>;
 }
 
 // The level for headings inside a section: one below its headline, or in its place without one.
@@ -24,8 +31,7 @@ export const headlineSize = (title: string, most = 34) => (title.length <= most 
 
 export const number = (i: number) => String(i + 1).padStart(2, '0');
 
-// Words that light up while they are scrolled into place.
-export const Lit = ({ children }: { children: string }) => <span className="lit">{children}</span>;
+export const Lit = ({ children }: { children: ReactNode }) => <span className="lit">{children}</span>;
 
 // The settings come from the admin's design controls.
 export function Section({ block, children, backdrop, flush }: { block: Pick<Block<BlockType>, 'id' | 'settings'>; children: ReactNode; backdrop?: ReactNode; flush?: boolean }) {
@@ -48,10 +54,15 @@ export function Section({ block, children, backdrop, flush }: { block: Pick<Bloc
   );
 }
 
-// "first" is for the picture at the top of a page, which is fetched before anything else.
+// "first" is for the picture at the top of a page, which is fetched before anything else. Where a
+// very tall picture is cropped, such as one of a whole web page, its top is shown (scenes.css).
 export function Picture({ image, sizes, className, first }: { image: ImageValue; sizes: string; className?: string; first?: boolean }) {
-  return <Image src={mediaUrl(image.path)} alt={image.alt} width={image.width} height={image.height} sizes={sizes} className={className} loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : undefined} />;
+  return <Image src={mediaUrl(image.path)} alt={image.alt} width={image.width} height={image.height} sizes={sizes} className={className} loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : undefined} data-tall={proportion(image) < TALLEST || undefined} />;
 }
+
+const TALLEST = 0.5;
+const proportion = (image: ImageValue) => image.width / image.height;
+export const frameRatio = (image: ImageValue) => Math.max(TALLEST, proportion(image));
 
 // A picture that fills the box it is given. Its entrance and its slow drift are in Motion.tsx
 // and globals.css.
@@ -88,7 +99,7 @@ export const placeName = (globals: Globals, page: { name: string; path: string }
 
 export function Breadcrumb({ to, name, here }: { to: string; name: string; here: string }) {
   return (
-    <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-x-3 font-semibold lg:mb-10">
+    <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-x-3 font-semibold in-data-[align=center]:justify-center lg:mb-10">
       <SmartLink href={to} className="link">{name}</SmartLink>
       <span aria-hidden className="pb-[0.4rem] text-soft">/</span>
       <span className="pb-[0.4rem] text-soft">{here}</span>
@@ -102,7 +113,7 @@ export function Intro({ data, level, center, stacked, children }: { data: { labe
   const aside = data.text || (data.link && isFilled(data.link)) || children;
   if (!data.label && !data.title && !aside) return null;
   return (
-    <div className={`mb-12 grid gap-8 lg:mb-16 ${center ? 'justify-items-center' : stacked ? '' : 'lg:grid-cols-12 lg:items-end'}`}>
+    <div className={`mb-12 grid grid-cols-1 gap-8 lg:mb-16 ${center ? 'justify-items-center' : stacked ? '' : 'lg:grid-cols-12 lg:items-end'}`}>
       <div className={center ? 'max-w-4xl' : stacked ? '' : aside ? 'lg:col-span-7' : 'lg:col-span-9'}>
         {data.label && <p className="t-label mb-5">{data.label}</p>}
         {data.title && <Heading level={level} className={level === 1 ? 't-h1' : 't-h2'}>{data.title}</Heading>}

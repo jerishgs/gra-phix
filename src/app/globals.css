@@ -47,6 +47,8 @@
 @layer base {
   :root {
     --header-h: 4rem;
+    /* From the edge of the screen to where the texts of a page begin. */
+    --edge: max(var(--spacing-gutter), (100vw - var(--container-page)) / 2 + var(--spacing-gutter));
     --surface: #fff;
     --fg: var(--color-ink);
     --soft: var(--color-muted);
@@ -95,21 +97,34 @@
     letter-spacing: -0.035em;
     line-height: 1;
     text-wrap: balance;
-    overflow-wrap: break-word;
+  }
+  /* The largest size at which the widest word of a headline still fits on its line, which is as wide
+     as the page or as the column it stands in. */
+  :is(h1, h2, h3, h4) {
+    --fit: max(0.875rem, (var(--line, 100vw - 2 * var(--spacing-gutter))) / var(--word, 1));
+  }
+  :is(.column, .journey > li, .split-text) {
+    --line: 100cqw;
+    container-type: inline-size;
+  }
+  /* Words that are still too long, and those in any other text, break. Nothing is cut off. */
+  .page,
+  .site-footer {
+    overflow-wrap: anywhere;
   }
   .t-display {
-    font-size: var(--text-display);
+    font-size: min(var(--text-display), var(--fit, 100vw));
     line-height: 0.95;
   }
   .t-h1 {
-    font-size: var(--text-h1);
+    font-size: min(var(--text-h1), var(--fit, 100vw));
   }
   .t-h2 {
-    font-size: var(--text-h2);
+    font-size: min(var(--text-h2), var(--fit, 100vw));
     line-height: 1.04;
   }
   .t-h3 {
-    font-size: var(--text-h3);
+    font-size: min(var(--text-h3), var(--fit, 100vw));
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.2;
@@ -603,11 +618,22 @@
   :is(.page, .page > article) > :nth-child(1 of .section):is([data-bg="red"], [data-header="solid"]) > .backdrop {
     top: var(--header-h);
   }
+  .backdrop[data-shade="strong"] {
+    --most: 88%;
+    --half: 68%;
+    --least: 55%;
+  }
   /* Dark text, and white text on red, need more of it. */
   .section:is([data-bg="white"], [data-bg="mist"], [data-bg="red"]) > .backdrop {
     --most: 92%;
     --half: 80%;
     --least: 70%;
+  }
+  .section[data-bg="red"] > .backdrop {
+    --most: 97%;
+  }
+  .section:is([data-bg="white"], [data-bg="mist"]):has(> .backdrop) {
+    --soft: color-mix(in srgb, var(--fg) 80%, var(--surface));
   }
   .backdrop::after {
     content: "";
@@ -616,19 +642,16 @@
     pointer-events: none;
     background: linear-gradient(to top, color-mix(in srgb, var(--shade) var(--most), transparent), color-mix(in srgb, var(--shade) var(--half), transparent), color-mix(in srgb, var(--shade) var(--least), transparent));
   }
+  /* At least to where the lines of the text end. */
   .backdrop[data-shade="light"]::after {
-    background: linear-gradient(to right, color-mix(in srgb, var(--shade) calc(var(--most) - 5%), transparent), color-mix(in srgb, var(--shade) calc(var(--half) - 5%), transparent) 38%, transparent 66%);
+    --end: calc(var(--edge) + 30rem);
+    background: linear-gradient(to right, color-mix(in srgb, var(--shade) calc(var(--most) - 5%), transparent), color-mix(in srgb, var(--shade) calc(var(--half) - 5%), transparent) max(38%, var(--end)), transparent max(66%, var(--end) + 15rem));
   }
-  .backdrop[data-shade="none"]::after {
+  .section[data-align="center"] > .backdrop[data-shade="light"]::after {
+    background: linear-gradient(to right, transparent calc(50% - 46rem), color-mix(in srgb, var(--shade) calc(var(--half) + 15%), transparent) calc(50% - 21rem) calc(50% + 21rem), transparent calc(50% + 46rem));
+  }
+  .backdrop:is([data-shade="none"], [data-shade="panel"])::after {
     background: none;
-  }
-  .backdrop[data-shade="panel"]::after {
-    background: linear-gradient(to top, rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.7) 45%, transparent 85%);
-  }
-  @media (width < 48rem) {
-    .backdrop[data-shade="panel"]::after {
-      background: linear-gradient(to top, rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.75) 55%, transparent 95%);
-    }
   }
   /* On phones and upright tablets the picture keeps the upper part of the screen and the text
      stands below it. The shade belongs to the text, so it reaches as high as the text does. */
@@ -767,9 +790,12 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       min-height: 100svh;
     }
+    /* Next to a text longer than the screen the picture stays in view. */
     .split > .frame {
+      position: sticky;
+      top: 0;
       aspect-ratio: auto;
-      max-height: none;
+      max-height: 100svh;
     }
     .split > .frame > img {
       position: absolute;
@@ -779,7 +805,6 @@
       order: 1;
     }
     .split-text {
-      --edge: max(var(--spacing-gutter), (100vw - var(--container-page)) / 2 + var(--spacing-gutter));
       align-self: center;
       padding-inline: var(--edge) clamp(2rem, 6vw, 7rem);
     }
@@ -919,12 +944,24 @@
     top: 0;
   }
   .panel-link {
+    --below: clamp(2.5rem, 5vw, 4.5rem);
     position: relative;
     display: grid;
     align-content: end;
     min-height: 100svh;
-    padding-block: calc(var(--header-h) + 2rem) clamp(2.5rem, 5vw, 4.5rem);
+    padding-block: calc(var(--header-h) + 2rem) var(--below);
     overflow: clip;
+  }
+  /* The shade belongs to the text, so it reaches as high as the text does. */
+  .panel-link > .container-page {
+    isolation: isolate;
+  }
+  .panel-link > .container-page::before {
+    content: "";
+    position: absolute;
+    inset: -40svh -100vw calc(-1 * var(--below));
+    z-index: -1;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.7) 40svh, rgb(0 0 0 / 0.92));
   }
   .panel > .backdrop > img {
     transition: scale 1200ms var(--ease-out);
@@ -1090,7 +1127,7 @@
     left: -0.3125rem;
   }
   .journey-word {
-    font-size: clamp(2.5rem, 14.5vw, 6rem);
+    font-size: min(clamp(2.5rem, 14.5vw, 6rem), var(--fit));
     font-weight: 800;
     line-height: 1.1;
     letter-spacing: -0.045em;
@@ -1106,6 +1143,7 @@
      next one. */
   @media (width >= 64rem) {
     .journey > li {
+      --line: calc((100cqw + 2rem) * 2 / 3 - 0.5rem);
       display: grid;
       grid-template-columns: repeat(12, 1fr);
       column-gap: 2rem;
@@ -1142,7 +1180,7 @@
     .journey-word {
       grid-column: 1 / span 8;
       padding-left: 0.12em;
-      font-size: clamp(5rem, 10.6vw, 12.5rem);
+      font-size: min(clamp(5rem, 10.6vw, 12.5rem), var(--fit));
       line-height: 1;
     }
     .journey-text {
@@ -1516,7 +1554,6 @@ html:active-view-transition-type(menu) :is(.site-header, .site-footer, .whatsapp
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
+    transition: none !important;
   }
 }

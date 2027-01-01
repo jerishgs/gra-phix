@@ -29,7 +29,7 @@ const starterPage = (s: Service): PageContent =>
     blocks: [
       { type: 'hero', id: 'hero', data: { title: s.title, text: s.intro } },
       { type: 'features', id: 'capabilities', enabled: s.capabilities.length > 0, data: { items: s.capabilities } },
-      { type: 'cta', id: 'cta' },
+      { type: 'cta', id: 'cta', settings: { shade: 'light', focus: 'right-center' } }, // like the other services
     ],
   });
 

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LIMITS } from '../../src/lib/validate';
-import { WIDTHS, db, resize, watch } from './helpers';
+import { WIDTHS, broken, db, misplaced, resize, watch } from './helpers';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -30,47 +30,14 @@ test('every page has its own title, description and address, one main heading an
   expect(errors).toEqual([]);
 });
 
-// Words of a headline that do not fit into their line and break in the middle.
-const broken = (page: Page) => page.evaluate(() => [...document.querySelectorAll('main :is(h1, h2, h3), footer p')].filter((el) => el.checkVisibility()).flatMap((el) => {
-  const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  const found: string[] = [];
-  for (let text = texts.nextNode() as Text | null; text; text = texts.nextNode() as Text | null) {
-    for (const word of text.data.matchAll(/[^\s\u00ad\u2013\u2014/-]+/g)) {
-      const range = document.createRange();
-      range.setStart(text, word.index);
-      range.setEnd(text, word.index + word[0].length);
-      if (new Set([...range.getClientRects()].filter((r) => r.width).map((r) => Math.round(r.top))).size > 1) found.push(word[0]);
-    }
-  }
-  return found;
-}));
-
-// Texts, pictures and controls that reach past the left or right edge. Sections with a picture behind them cut
-// off what is too wide, so the page does not scroll sideways and the visitor just misses something. Of a picture
-// that is larger than its frame, the frame counts. The gallery that passes by sideways has a test of its own.
-const cutOff = (page: Page) => page.evaluate(() => {
-  const found: string[] = [];
-  const shown = (el: Element) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('.sr-only, .loader, [aria-hidden="true"], dialog:not([open])') && !(window.innerWidth >= 1024 && el.closest('.gallery-row'));
-  const check = (name: string, box: DOMRect) => { if (box.width > 1 && (box.left < -1 || box.right > document.documentElement.clientWidth + 1)) found.push(`${name} ${Math.round(box.left)} to ${Math.round(box.right)}`); };
-  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let text = texts.nextNode() as Text | null; text; text = texts.nextNode() as Text | null) {
-    if (!text.data.trim() || !shown(text.parentElement!)) continue;
-    const range = document.createRange();
-    range.selectNodeContents(text);
-    for (const box of range.getClientRects()) check(text.data.trim().slice(0, 40), box);
-  }
-  for (const el of document.querySelectorAll('img, video, svg, a, button, input, textarea, select')) if (shown(el)) check(el.outerHTML.slice(0, 80), (el.closest('.expand > li') ?? el).getBoundingClientRect());
-  return found;
-});
-
-for (const [i, routes] of [ROUTES.slice(0, 6), ROUTES.slice(6)].entries()) {
-  test(`nothing is wider than the screen and no headline breaks a word, from 320 to 1920 pixels (${i + 1})`, async ({ page }) => {
+for (const [i, routes] of [ROUTES.slice(0, 6), [...ROUTES.slice(6), '/insights/what-makes-a-brand-recognisable']].entries()) {
+  test(`nothing is wider than the screen and no word is broken, from 320 to 1920 pixels (${i + 1})`, async ({ page }) => {
     for (const route of routes) {
       await page.goto(route);
       for (const width of WIDTHS) {
         await resize(page, width, 900);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${route} at ${width}`).toBeLessThanOrEqual(0);
-        expect(await cutOff(page), `${route} at ${width}`).toEqual([]);
+        expect(await misplaced(page), `${route} at ${width}`).toEqual([]);
         expect(await broken(page), `${route} at ${width}`).toEqual([]);
       }
     }

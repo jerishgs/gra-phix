@@ -3,6 +3,9 @@ import { db, html, openEditor, outlineProblems, preview, publish, publishButton,
 
 const picture = (file: string, id: number, width: number, height: number, alt: string) => ({ id: `a27f0000-0000-4000-8000-${String(id).padStart(12, '0')}`, path: `art/${file}.jpg`, alt, width, height });
 
+// The closing section of a page, as it is sent.
+const closing = (page: string) => page.match(/<section[^>]*\bid="cta"[^>]*>.*?<\/section>/s)?.[0];
+
 async function create(page: import('@playwright/test').Page, collection: string, title: string) {
   await page.goto(`/admin/${collection}`);
   await page.getByLabel(/^New /).fill(title);
@@ -156,12 +159,13 @@ test('a new service starts with a page of its own', async ({ page }) => {
   expect(outlineProblems(service)).toEqual([]);
   expect(service).toMatch(/<h1[^>]*>Motion design<\/h1>/);
   expect(service).toContain('We animate logos and stories.');
+  expect(closing(service)).toBe(closing(await html(page, '/services/branding')));
   await expect.poll(() => html(page, '/contact')).toContain('value="Motion design"');
 });
 
 test('a project page tells its story in order and leaves out what is empty', async ({ page }) => {
   const cover = picture('stationery', 30, 1600, 1200, 'Test cover');
-  const gallery = [picture('slides', 28, 1600, 1200, 'Wide one'), picture('poster', 26, 1200, 1500, 'Upright one'), picture('packaging', 29, 1200, 1500, 'Upright two')].map((image) => ({ image }));
+  const gallery = [picture('slides', 28, 1600, 1200, 'Wide one'), picture('poster', 26, 1200, 1500, 'Upright one'), picture('site-phone', 40, 780, 12428, 'Upright two')].map((image) => ({ image }));
   const row = { category: 'Test stories', summary: 'Only for the test.', published: true, project_date: '2020-02-01' };
   const { error } = await db.from('projects').upsert([
     { ...row, slug: 'story-complete', title: 'Complete story', client: 'Test client', industry: 'Test industry', cover, gallery, overview: 'About it.', challenge: 'What was hard.', strategy: 'What was decided.', execution: 'What was made.', outcome: 'What came of it.' },
@@ -171,6 +175,7 @@ test('a project page tells its story in order and leaves out what is empty', asy
 
   const complete = await refreshed(page, '/portfolio/story-complete', 'Complete story');
   expect(outlineProblems(complete)).toEqual([]);
+  expect(closing(complete)).toBe(closing(await html(page, '/portfolio'))); // where it is edited
   const places = ['Portfolio</a>', '<h1', 'Test client', 'Test industry', 'About it.', 'What was hard.', 'What was decided.', 'What was made.', 'Wide one', 'Upright one', 'Upright two', 'What came of it.', 'Related projects'].map((part) => complete.indexOf(part, complete.indexOf('<main')));
   expect(Math.min(...places)).toBeGreaterThan(0);
   expect(places).toEqual([...places].sort((a, b) => a - b));
@@ -180,6 +185,7 @@ test('a project page tells its story in order and leaves out what is empty', asy
   expect(wide!.width).toBeGreaterThan(1400); // edge to edge, and the two upright ones beside each other below it
   expect(one!.y).toBe(two!.y);
   expect(Math.abs(one!.height - two!.height)).toBeLessThan(2);
+  expect(two!.width / two!.height).toBeGreaterThan(0.45); // a whole web page shows its top instead of becoming a thin strip
 
   const short = await refreshed(page, '/portfolio/story-short', 'Short story');
   expect(outlineProblems(short)).toEqual([]);
@@ -215,7 +221,7 @@ test('the portfolio can be filtered by category, and says how many there are', a
     await expect.poll(titles).toEqual(['First poster', 'Second poster']);
     await button(/^Test films 1$/).press('Enter');
     await expect.poll(titles).toEqual(['Only film']);
-    await expect(p.locator('.tiles').getByRole('link', { name: /Only film/ })).toBeVisible();
+    await expect(p.locator('.tiles').getByRole('link', { name: /Only film/ })).toContainText('View project');
     await button(/^All/).press('Space');
     await expect.poll(titles).toEqual(all);
   }
@@ -251,9 +257,12 @@ test('a long article lists its parts, shows where the reader is and can be share
   }
   await share.getByRole('button', { name: 'Copy link' }).click();
   await expect(share.getByRole('status')).toHaveText('Link copied');
+  expect(closing(await html(page, '/insights/parts-long'))).toBe(closing(await html(page, '/insights'))); // where it is edited
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
 
   await page.goto('/insights/parts-short');
   await expect(page.getByRole('heading', { name: 'One heading' })).toBeVisible();
   await expect(contents).toHaveCount(0); // one heading is no list
+  await page.goto('/insights');
+  await expect(page.locator('.stories').getByRole('link').first()).toContainText('Read more');
 });

@@ -3,7 +3,7 @@ import CampaignMixer from '@/components/CampaignMixer';
 import Logo from '@/components/Logo';
 import { Marker } from '@/components/Marker';
 import type { BlockProps } from './content';
-import { Heading, Intro, Picture, Section, TextLink, below, type Level } from './parts';
+import { Frame, Heading, Intro, Picture, Section, TextLink, below, frameRatio, type Level } from './parts';
 
 // Sections built around one moving picture. Their looks and movement are in scenes.css. All of
 // them are complete without movement: that only decides when the visitor sees what.
@@ -60,16 +60,19 @@ export function Chain({ block, level }: BlockProps<'chain'>) {
 export function Gallery({ block, level }: BlockProps<'gallery'>) {
   const { items, ...intro } = block.data;
   const item = below(intro.title, level);
+  // The moving row is one screen high, also on low screens, so a longer introduction stands above it.
+  const long = intro.title.length > 30 || intro.text.length > 90;
   return (
     <Section block={block} flush>
+      {long && <Above data={intro} level={level} center={block.settings.align === 'center'} />}
       <div className="gallery" style={{ '--n': items.length } as CSSProperties}>
         <div className="gallery-view">
           <div className="gallery-row">
-            <div className="gallery-intro empty:hidden"><Intro data={intro} level={level} stacked /></div>
+            {!long && <div className="gallery-intro empty:hidden"><Intro data={intro} level={level} stacked /></div>}
             <ul>
               {items.map(({ image, title, text }, i) => image && (
-                <li key={i} style={{ '--ratio': image.width / image.height } as CSSProperties} data-upright={image.height > image.width || undefined}>
-                  <span className="frame gallery-picture"><Picture image={image} sizes="(min-width: 64rem) 60vw, 86vw" className="size-full object-cover" /></span>
+                <li key={i} style={{ '--ratio': frameRatio(image) } as CSSProperties} data-upright={image.height > image.width || undefined}>
+                  <Frame image={image} sizes="(min-width: 64rem) 60vw, 86vw" className="gallery-picture" />
                   <div className="gallery-text">
                     {title && <Heading level={item} className="t-h3">{title}</Heading>}
                     {text && <p className="text-soft">{text}</p>}
@@ -87,8 +90,9 @@ export function Gallery({ block, level }: BlockProps<'gallery'>) {
 export function Feed({ block, level }: BlockProps<'feed'>) {
   const { posts, profile, ...intro } = block.data;
   const shown = posts.filter((p) => p.image);
-  // Each wall starts at another post, so the same one never stands beside itself.
-  const from = (start: number) => shown.map((_, i) => shown[(i + start) % shown.length].image!);
+  // Each wall starts at another post, so the same one never stands beside itself. Few posts are
+  // repeated until the walls are full.
+  const from = (start: number) => Array.from({ length: shown.length && Math.max(shown.length, 6) }, (_, i) => shown[(i + start) % shown.length].image!);
   return (
     <Section block={block} flush>
       <Above data={intro} level={level} center={block.settings.align === 'center'} />
@@ -162,7 +166,7 @@ export function Identity({ block, level, ctx }: BlockProps<'identity'>) {
               <path className="board-line" d="M27.2 82h45.6v5H27.2z" />
             </svg>
           ))}
-          {tile('type', parts.typeface, <p>{[800, 600, 400, 200].map((w, i) => <span key={w} aria-hidden={i > 0 || undefined} style={{ fontWeight: w }}>{typeface}</span>)}</p>)}
+          {tile('type', parts.typeface, <p style={{ '--chars': typeface.length } as CSSProperties}>{[800, 600, 400, 200].map((w, i) => <span key={w} aria-hidden={i > 0 || undefined} style={{ fontWeight: w }}>{typeface}</span>)}</p>)}
           {tile('pattern', parts.pattern, null)}
           {tile('voice', parts.voice, <p>{voice}</p>)}
         </div>
@@ -191,11 +195,11 @@ export function Search({ block, level }: BlockProps<'search'>) {
       <div className="search">
         <figure className="search-side">
           <div className="search-page">
-            <p className="search-query"><span style={{ '--chars': query.length } as CSSProperties}>{query}</span></p>
+            <p className="search-query"><span style={{ '--chars': query.length } as CSSProperties}><span>{query}</span></span></p>
             <div className="search-results">
               {Array.from({ length: RESULTS - 1 }, (_, i) => <div key={i} aria-hidden className="search-other" style={{ '--i': i } as CSSProperties}><i /><i /><i /></div>)}
               <div className="search-own">
-                <p className="text-sm text-soft">{result.address}</p>
+                <p className="line-clamp-1 text-sm text-soft">{result.address}</p>
                 <p className="search-title line-clamp-2">{result.title}</p>
                 <p className="search-text line-clamp-3">{result.text}</p>
               </div>

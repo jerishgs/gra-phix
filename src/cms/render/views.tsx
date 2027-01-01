@@ -7,7 +7,7 @@ import PageChange from '@/components/PageChange';
 import SmartLink from '@/components/SmartLink';
 import { findRecord, findRedirect, listed } from '@/lib/content';
 import { SITE_URL, articleData, breadcrumbData, organisationData, pageMetadata, serviceData } from '@/lib/seo';
-import { newBlock, type Block } from '../blocks';
+import { isShown, type Block } from '../blocks';
 import { COLLECTIONS, type CollectionName } from '../collections';
 import { PAGES, type Globals, type PageName } from '../documents';
 import type { ImageValue } from '../fields';
@@ -15,7 +15,7 @@ import { getGlobals, getPage, getServicePage } from '../store';
 import { Blocks } from './index';
 import { CallToAction, type Context } from './content';
 import { RelatedArticles, RelatedProjects } from './listings';
-import { Backdrop, Breadcrumb, Contents, Frame, Picture, RichText, below, formatDate, headlineSize, placeName } from './parts';
+import { Backdrop, Breadcrumb, Contents, Frame, Heading, Picture, RichText, below, formatDate, frameRatio, headlineSize, placeName } from './parts';
 
 // Every public page, used both by the website (draft = false) and by the admin preview
 // (draft = true), so the preview cannot differ from the site.
@@ -94,7 +94,7 @@ export async function ProjectView({ slug, draft }: { slug: string; draft: boolea
           <div className="container-page relative grid items-end gap-x-8 gap-y-6 lg:grid-cols-12" data-animate="reveal">
             <div className="lg:col-span-8">
               <Breadcrumb to={PAGES.portfolio.path} name={placeName(globals, PAGES.portfolio)} here={project.category} />
-              <h1 className={headlineSize(project.title, 26)}>{project.title}</h1>
+              <Heading level={1} className={headlineSize(project.title, 26)}>{project.title}</Heading>
             </div>
             <p className="t-lead lg:col-span-4">{project.summary}</p>
           </div>
@@ -133,7 +133,7 @@ export async function ProjectView({ slug, draft }: { slug: string; draft: boolea
             <div className="rows" data-animate="reveal">
               {rows.map((row, i) => (
                 <ul key={i}>
-                  {row.map((image, k) => <li key={k} data-upright={image.width < 1.2 * image.height || undefined} style={{ '--ratio': image.width / image.height } as CSSProperties}><Frame image={image} sizes={row.length > 1 ? '(min-width: 48rem) 60vw, 100vw' : '100vw'} /></li>)}
+                  {row.map((image, k) => <li key={k} data-upright={image.width < 1.2 * image.height || undefined} style={{ '--ratio': frameRatio(image) } as CSSProperties}><Frame image={image} sizes={row.length > 1 ? '(min-width: 48rem) 60vw, 100vw' : '100vw'} /></li>)}
                 </ul>
               ))}
             </div>
@@ -149,7 +149,7 @@ export async function ProjectView({ slug, draft }: { slug: string; draft: boolea
         )}
       </article>
       <RelatedProjects project={project} projects={projects} labels={labels} />
-      <ClosingCall ctx={{ draft, globals }} />
+      <ClosingCall of="portfolio" ctx={{ draft, globals }} />
     </PageChange>
   );
 }
@@ -173,7 +173,7 @@ export async function ArticleView({ slug, draft }: { slug: string; draft: boolea
         <header className="section article-opening" data-bg="mist">
           <div className="container-page" data-animate="reveal">
             <Breadcrumb to={PAGES.insights.path} name={placeName(globals, PAGES.insights)} here={post.category} />
-            <h1 className="article-headline">{post.title}</h1>
+            <Heading level={1} className="article-headline">{post.title}</Heading>
             <p className="t-lead mt-8 max-w-2xl lg:mt-10">{post.excerpt}</p>
           </div>
           {post.cover && <div className="article-picture"><Picture image={post.cover} sizes="100vw" className="size-full object-cover" first /></div>}
@@ -195,7 +195,7 @@ export async function ArticleView({ slug, draft }: { slug: string; draft: boolea
         </div>
       </article>
       <RelatedArticles post={post} posts={posts} labels={labels} />
-      <ClosingCall ctx={{ draft, globals }} />
+      <ClosingCall of="insights" ctx={{ draft, globals }} />
     </PageChange>
   );
 }
@@ -240,4 +240,9 @@ function inRows(images: ImageValue[]): ImageValue[][] {
   return rows;
 }
 
-const ClosingCall = ({ ctx }: { ctx: Context }) => <CallToAction block={newBlock('cta', 'cta') as Block<'cta'>} level={2} ctx={ctx} />;
+// A project or an article ends like the page that lists it, so this is also edited there.
+async function ClosingCall({ of, ctx }: { of: PageName; ctx: Context }) {
+  const page = await getPage(of, ctx.draft);
+  const block = page?.blocks.findLast((b): b is Block<'cta'> => b.type === 'cta' && isShown(b));
+  return block && <CallToAction block={block} level={2} ctx={ctx} />;
+}

@@ -151,7 +151,7 @@ export const BLOCKS = {
       text,
       items: {
         kind: 'list', label: 'Pictures', item: 'Picture', max: 4, required: true,
-        of: { title: { kind: 'text', label: 'Word on the picture', max: 40, required: true }, text: { ...text, max: 200 }, image: { kind: 'image', label: 'Image', required: true }, link },
+        of: { title: { kind: 'text', label: 'Word on the picture', max: 24, required: true }, text: { ...text, max: 140 }, image: { kind: 'image', label: 'Image', required: true }, link },
       },
     },
     settings: design({ background: 'charcoal' }),
@@ -170,7 +170,7 @@ export const BLOCKS = {
   },
   gallery: {
     name: 'Moving gallery',
-    about: 'Pictures that pass by sideways while the visitor scrolls.',
+    about: 'Pictures that pass by sideways while the visitor scrolls. A short introduction moves along with them, a longer one stands above.',
     fields: {
       label,
       title,
@@ -283,7 +283,7 @@ export const BLOCKS = {
   },
   cta: {
     name: 'Call to action',
-    about: 'Closing invitation. Anything left empty uses the site-wide call to action.',
+    about: 'Closing invitation. Anything left empty uses the site-wide call to action. Projects end like the Portfolio page, articles like the Insights page.',
     source: from('content/global/cta', 'Edit the site-wide text'),
     fields: { title, text, link, image: { kind: 'image', label: 'Picture behind the text' } },
     settings: design({ background: 'black', height: 'screen' }, { picture: { kind: 'toggle', label: 'Show a picture behind the text', default: true }, ...backdrop }),

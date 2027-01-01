@@ -54,8 +54,8 @@ test('contact details appear across the website once they are valid', async ({ p
   await publish(page);
   const contact = await refreshed(page, '/contact', 'href="tel:+910000000000"');
   expect(contact).toContain('href="https://wa.me/910000000001"');
-  // The fixed WhatsApp button covers neither the buttons at the top of the homepage nor the last
-  // lines of a page.
+  // The fixed WhatsApp button covers neither the buttons at the top of the homepage, nor the text on
+  // the picture of a project, nor the last lines of a page.
   await refreshed(page, '/', 'class="whatsapp"');
   await page.goto('/');
   const isClearOf = (selector: string, end: boolean) => page.evaluate(([selector, end]) => {
@@ -70,6 +70,16 @@ test('contact details appear across the website once they are valid', async ({ p
     await page.setViewportSize({ width, height });
     await expect.poll(() => isClearOf('#hero .btn', false), `top at ${width}`).toBe(true);
     await expect.poll(() => isClearOf('footer .container-page > :last-child > *', true), `end at ${width}`).toBe(true);
+  }
+  const cover = { id: 'a27f0000-0000-4000-8000-000000000030', path: 'art/stationery.jpg', alt: '', width: 1600, height: 1200 };
+  const row = { title: 'Covered by nothing', category: 'Test buttons', summary: 'Only for the test. '.repeat(4), published: true };
+  expect((await db.from('projects').upsert([{ ...row, slug: 'button-picture', cover }, { ...row, slug: 'button-plain', cover: null }], { onConflict: 'slug' })).error).toBeNull();
+  for (const slug of ['button-picture', 'button-plain']) {
+    await page.goto(`/portfolio/${slug}`);
+    for (const [width, height] of [[320, 568], [390, 844], [844, 390], [820, 1180], [1024, 600], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      await expect.soft.poll(() => isClearOf('.project-opening :is(h1, p)', false), { message: `${slug} at ${width}`, timeout: 2000 }).toBe(true);
+    }
   }
 });
 
@@ -145,7 +155,7 @@ test('footer text and small labels', async ({ page }) => {
   await refreshed(page, '/', `Third ${text}`);
 
   await openEditor(page, 'global/labels');
-  await page.getByLabel('Link to an article').fill('Open the article');
+  await page.getByLabel('Link to an article on the Insights page').fill('Open the article');
   await page.getByLabel('Heading above related articles').fill('');
   await saved(page);
   await expect(state(page)).toHaveText('Unpublished changes');

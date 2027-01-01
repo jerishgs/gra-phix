@@ -11,6 +11,10 @@
 }
 
 @layer components {
+  img[data-tall] {
+    object-position: top;
+  }
+
   /* ---------- texts ---------- */
   .sentences > li {
     display: grid;
@@ -52,11 +56,16 @@
   .stairs {
     text-align: left;
   }
+  :is(.stairs > li, .search-words, .gallery-row li) {
+    --line: 100cqw;
+    container-type: inline-size;
+  }
   .stairs > li {
     position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
-    margin-left: calc(var(--i) * min(4vw, 1.5rem));
+    margin-left: calc(var(--i) * min(4vw, 1.5rem, 24vw / var(--n)));
     padding-block: 1.75rem 3rem;
   }
   .stairs > li::before,
@@ -72,7 +81,8 @@
   }
   @media (width >= 64rem) {
     .stairs > li {
-      grid-template-columns: 1fr 1fr;
+      --line: calc(50cqw - 2rem);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: 4rem;
       align-items: start;
       margin-left: calc(var(--i) * 34% / var(--n));
@@ -81,6 +91,7 @@
   }
 
   .path > li {
+    --line: calc(100cqw - 2rem); /* the number stands in front of the name */
     position: relative;
   }
   .path > li::before {
@@ -138,19 +149,17 @@
   @media (min-aspect-ratio: 1/1) and (width >= 48rem) {
     /* All of the text stands on the shade. */
     .service-panel > .backdrop[data-shade="light"]::after {
-      background: linear-gradient(to right, color-mix(in srgb, var(--shade) var(--most), transparent) 25%, color-mix(in srgb, var(--shade) var(--half), transparent) 46%, transparent 68%);
+      background: linear-gradient(to right, color-mix(in srgb, var(--shade) var(--most), transparent) max(25%, var(--edge) + 22rem), color-mix(in srgb, var(--shade) var(--half), transparent) 46%, transparent 68%);
     }
-    .service-panel > .container-page {
-      --edge: max(var(--spacing-gutter), (100vw - var(--container-page)) / 2 + var(--spacing-gutter));
+    .service-panel > .backdrop + .container-page {
+      max-width: none;
+      padding-inline: var(--edge) 54vw;
+    }
+    .service-panel[data-turned] > .backdrop + .container-page {
+      padding-inline: 54vw var(--edge);
     }
     .service-panel > .backdrop + .container-page > :is(.t-display, .t-h1) {
-      max-width: calc(46vw - var(--edge));
       font-size: min((46vw - var(--edge)) / 8.2, 13svh);
-    }
-    .service-panel[data-turned] > .container-page {
-      max-width: none;
-      padding-left: 54vw;
-      padding-right: var(--edge);
     }
   }
   @media (max-aspect-ratio: 1/1) {
@@ -291,6 +300,7 @@
   .expand > li {
     position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: end;
     min-height: min(92vw, 70svh);
     color: var(--fg);
@@ -304,19 +314,21 @@
     height: 100%;
     object-fit: cover;
   }
-  .expand > li::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.5) 45%, transparent 80%);
-  }
   .expand-text {
     position: relative;
     z-index: 1;
     padding: 2rem var(--spacing-gutter);
   }
+  /* The shade belongs to the text, so it reaches as high as the text does. */
+  .expand-text::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--fade, 5rem)) -100vw 0;
+    z-index: -1;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.4) var(--fade, 5rem), rgb(0 0 0 / 0.7) calc(var(--fade, 5rem) + 6rem), rgb(0 0 0 / 0.88));
+  }
   .expand-word {
-    font-size: clamp(3rem, 15vw, 6rem);
+    font-size: min(clamp(3rem, 15vw, 6rem), var(--fit));
     font-weight: 800;
     line-height: 1;
     letter-spacing: -0.045em;
@@ -325,11 +337,11 @@
      both sides, in hundredths of the width. Nothing changes its size, so no line breaks anew. */
   @media (width >= 64rem) and (min-aspect-ratio: 1/1) {
     .expand {
-      --extra: 40;
+      --extra: calc(64 - 8 * var(--n));
       --slot: calc((100 - var(--extra)) / var(--n));
       position: relative;
       display: block;
-      height: clamp(28rem, 88svh, 64rem);
+      height: clamp(24rem + 3rem * var(--n), 88svh, 64rem); /* more pictures, narrower texts */
       container-type: inline-size;
       overflow: clip;
       transition: --on 900ms var(--ease-in-out);
@@ -361,17 +373,19 @@
       max-width: none;
     }
     .expand-text {
+      --side: 1.75rem;
+      --fade: 31svh;
       position: absolute;
       bottom: 0;
       left: calc(var(--from) * 1cqw);
       width: calc(var(--slot) * 1cqw);
-      padding: 0 1.25rem clamp(2rem, 4vw, 3.5rem) 1.75rem;
+      padding: 0 1.25rem clamp(2rem, 4vw, 3.5rem) var(--side);
     }
     .expand > li:first-child > .expand-text {
-      padding-left: var(--spacing-gutter);
+      --side: var(--spacing-gutter);
     }
     .expand-word {
-      font-size: calc(var(--slot) * 0.17cqw);
+      font-size: min(var(--slot) * 0.17cqw, (var(--slot) * 1cqw - var(--side) - 1.25rem) / var(--word));
       transform-origin: 0 100%;
       scale: calc(1 + 1.6 * var(--open));
     }
@@ -418,7 +432,8 @@
     background: var(--color-ink);
   }
   .chain-name {
-    font-size: var(--text-h3);
+    --line: calc(100vw - 2 * var(--spacing-gutter) - var(--w) - 1.25rem);
+    font-size: min(var(--text-h3), var(--fit));
     font-weight: 800;
     line-height: 1.15;
     letter-spacing: -0.03em;
@@ -439,11 +454,16 @@
       container-type: inline-size;
     }
     .chain-points {
-      --w: calc(100cqw / (1 + 0.72 * (var(--n) - 1)));
+      --diamonds: calc(1 + 0.72 * (var(--n) - 1));
+      --w: min(100cqw / var(--diamonds), 26rem);
+      width: calc(var(--w) * var(--diamonds));
       grid-template-columns: repeat(var(--n), minmax(0, 1fr));
       grid-auto-rows: auto;
       padding: 0 calc(var(--w) * 0.14);
       text-align: center;
+    }
+    .section[data-align="center"] .chain-points {
+      margin-inline: auto;
     }
     .chain-points > li {
       display: block;
@@ -458,13 +478,14 @@
       left: 100%;
     }
     .chain-name {
+      --line: calc(var(--w) * 0.44);
       position: relative;
       z-index: 2;
       display: grid;
       place-content: center;
       height: var(--h);
       padding-inline: calc(var(--w) * 0.14);
-      font-size: min(calc(var(--w) * 0.066), 1.75rem);
+      font-size: min(calc(var(--w) * 0.066), 1.75rem, var(--fit));
       color: var(--surface);
     }
     .chain-text {
@@ -699,6 +720,11 @@
   .section.project-opening {
     align-content: end;
   }
+  /* Its text ends above the WhatsApp button, which stands in the same corner. */
+  .site:has(.whatsapp) .project-opening {
+    --foot: calc(6.25rem + env(safe-area-inset-bottom));
+    padding-bottom: var(--foot);
+  }
   /* The picture can have any colours, so the shade reaches as high as the text does. */
   @media (min-aspect-ratio: 1/1) {
     .project-opening > .backdrop + .container-page {
@@ -707,7 +733,7 @@
     .project-opening > .backdrop + .container-page::before {
       content: "";
       position: absolute;
-      inset: -14rem calc(50% - 50vw) calc(-1 * var(--spacing-screen));
+      inset: -14rem calc(50% - 50vw) calc(-1 * var(--foot, var(--spacing-screen)));
       z-index: -1;
       background: linear-gradient(transparent, rgb(0 0 0 / 0.74) 14rem, rgb(0 0 0 / 0.92));
     }
@@ -944,7 +970,7 @@
   }
   .article-headline {
     max-width: 17em;
-    font-size: clamp(2.25rem, 4.4vw + 0.75rem, 5.25rem);
+    font-size: min(clamp(2.25rem, 4.4vw + 0.75rem, 5.25rem), var(--fit));
     font-weight: 800;
     line-height: 1.02;
     letter-spacing: -0.045em;
@@ -1040,7 +1066,7 @@
   }
   @media (width >= 64rem) {
     .reading {
-      grid-template-columns: 3fr minmax(0, 46rem) minmax(0, 1fr);
+      grid-template-columns: minmax(12rem, 3fr) minmax(0, 46rem) minmax(0, 1fr);
       column-gap: 8.33%;
     }
     .reading > .prose {
@@ -1089,7 +1115,6 @@
     font-size: clamp(1.5rem, 7vw, 2.25rem);
     line-height: 1.2;
     letter-spacing: -0.03em;
-    overflow-wrap: anywhere;
   }
   .reach .link {
     font-weight: 800;
@@ -1368,16 +1393,18 @@
 
   /* ---------- a budget that visitors shift ---------- */
   .mixer {
+    container-type: inline-size;
     text-align: left;
   }
   .mixer-goals {
     display: flex;
     justify-content: space-between;
-    font-size: min(10.2vw, 11rem);
+    font-size: min(10.2vw, 11rem, 168cqw / var(--chars));
     line-height: 1;
     letter-spacing: -0.055em;
   }
   .mixer-goals > span {
+    min-width: 0;
     font-weight: calc(800 - 600 * var(--at));
   }
   .mixer-goals > span + span {
@@ -1575,16 +1602,18 @@
   .board-tile {
     position: relative;
     display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
     place-items: center;
     min-height: 13rem;
-    padding: 1.5rem 1.5rem 3.5rem;
+    padding: 1.5rem 1.5rem 1.1rem;
     overflow: clip;
     transition: background-color 500ms, color 500ms;
   }
   .board-tile > figcaption {
-    position: absolute;
-    left: 1.5rem;
-    bottom: 1.1rem;
+    position: relative;
+    grid-row: 2;
+    justify-self: start;
+    margin-top: 1.1rem;
     font-size: 0.875rem;
   }
   .board-logo {
@@ -1633,7 +1662,7 @@
   }
   .board-type > p {
     display: grid;
-    font-size: clamp(3rem, 17vw, 7rem);
+    font-size: min(clamp(3rem, 17vw, 7rem), (100vw - 3rem) / (0.62 * var(--chars)));
     line-height: 1;
     letter-spacing: -0.045em;
   }
@@ -1685,26 +1714,23 @@
   @media (width >= 48rem) {
     .board {
       grid-template-columns: repeat(12, minmax(0, 1fr));
-      grid-auto-rows: clamp(18rem, 29vw, 36rem);
+      grid-auto-rows: minmax(clamp(18rem, 29vw, 36rem), auto);
     }
     .board-tile {
       min-height: 0;
-      padding: 2rem 2rem 4rem;
-    }
-    .board-tile > figcaption {
-      left: 2rem;
-      bottom: 1.5rem;
+      padding: 2rem 2rem 1.5rem;
     }
     .board-logo {
       grid-column: span 7;
-      padding: 2rem;
     }
     .board-symbol {
       grid-column: span 5;
     }
     .board-symbol > svg {
-      width: auto;
-      height: 100%;
+      position: absolute;
+      inset: 2rem 2rem 4rem;
+      width: calc(100% - 4rem);
+      height: calc(100% - 6rem);
     }
     .board-type,
     .board-voice {
@@ -1714,7 +1740,7 @@
       grid-column: span 4;
     }
     .board-type > p {
-      font-size: min(5.6vw, 7.5rem);
+      font-size: min(5.6vw, 7.5rem, (100vw / 3 - 4rem) / (0.62 * var(--chars)));
     }
     .board-voice > p {
       font-size: min(3.6vw, 4.5rem);
@@ -1723,11 +1749,7 @@
       grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
       grid-auto-flow: column;
     }
-    .board-uses > :nth-child(odd) .frame {
-      aspect-ratio: auto;
-      height: clamp(20rem, 42vw, 52rem);
-    }
-    .board-uses > :nth-child(even) .frame {
+    .board-uses .frame {
       aspect-ratio: auto;
       height: clamp(20rem, 42vw, 52rem);
     }
@@ -1744,7 +1766,6 @@
     order: -1;
   }
   .search-page {
-    --slot: 7.5rem;
     padding: clamp(1rem, 2.4vw, 2.25rem);
     color: var(--color-ink);
     background: #fff;
@@ -1785,25 +1806,21 @@
       left: 100%;
     }
   }
+  /* All rows are as high as the one with the words in it, so each step of the climb is the same. */
   .search-results {
-    position: relative;
-    height: calc(5 * var(--slot));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(7.5rem, 1fr);
     margin-top: 1rem;
     overflow: clip;
   }
-  .search-own,
-  .search-other {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: var(--slot);
-  }
   .search-own {
-    top: 0;
+    position: relative;
     z-index: 1;
+    grid-area: 1 / 1;
     display: grid;
     align-content: center;
-    padding-left: 1.25rem;
+    padding: 0.25rem 0 0.25rem 1.25rem;
     border-left: 6px solid var(--color-accent);
     background: #fff;
   }
@@ -1818,7 +1835,7 @@
     line-height: 1.4;
   }
   .search-other {
-    top: calc((var(--i) + 1) * var(--slot));
+    grid-area: calc(var(--i) + 2) / 1;
     display: grid;
     align-content: center;
     gap: 0.625rem;
@@ -1842,8 +1859,8 @@
     border-top: 1px solid var(--rule);
   }
   @media (width >= 48rem) {
-    .search-page {
-      --slot: 6.25rem;
+    .search-results {
+      grid-auto-rows: minmax(6.25rem, 1fr);
     }
   }
   @media (width >= 64rem) {
@@ -1861,6 +1878,7 @@
     }
     .search-words li {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       align-content: center;
       min-height: 46svh;
     }
@@ -1910,6 +1928,8 @@
   :is(.browser-page, .handheld-page) > img {
     width: 100%;
     height: auto;
+    min-height: 100%;
+    object-fit: cover;
   }
   @media (width >= 48rem) {
     .browser-page {
@@ -1999,7 +2019,7 @@
         align-items: center;
         gap: clamp(2rem, 4vw, 5rem);
         width: max-content;
-        padding-right: var(--spacing-gutter);
+        padding-inline: var(--spacing-gutter);
         animation: pass-by linear both;
         animation-timeline: --gallery;
         animation-range: contain;
@@ -2007,21 +2027,29 @@
       .gallery-row > ul {
         display: contents;
       }
+      /* Never higher than the screen: a long caption takes its room from the picture. */
       .gallery-row li {
         --height: 63svh;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
         flex: none;
-        width: calc(var(--height) * var(--ratio));
+        width: min(var(--height) * var(--ratio), 90cqw);
+        max-height: calc(100svh - var(--header-h) - 1rem);
+      }
+      .gallery-picture {
+        height: 100%;
       }
       .gallery-row li:nth-child(even) {
         --height: 52svh;
         align-self: end;
       }
       .gallery-intro {
-        width: 46cqw;
-        padding-right: 0;
+        --line: calc(46cqw - var(--spacing-gutter));
+        width: var(--line);
+        padding-inline: 0;
       }
       .gallery-intro .t-h2 {
-        font-size: var(--text-h1);
+        font-size: min(var(--text-h1), var(--fit));
       }
     }
 
@@ -2058,7 +2086,8 @@
       animation-timeline: --mock;
       animation-range: cover calc(24% + 6% * (3 - var(--i))) cover calc(24% + 6% * (4 - var(--i)));
     }
-    .search-query > span {
+    .search-query > span > span {
+      display: inline-block;
       animation: type steps(var(--chars)) both;
       animation-timeline: --mock;
       animation-range: entry 10% cover 24%;
@@ -2077,7 +2106,7 @@
         animation-timeline: --search;
         animation-range: contain calc(4% + 22% * (3 - var(--i))) contain calc(4% + 22% * (4 - var(--i)));
       }
-      .search-query > span,
+      .search-query > span > span,
       .search-query > span::after {
         animation-timeline: --search;
         animation-range: entry 20% entry 90%;
@@ -2116,7 +2145,7 @@
 }
 @keyframes pass-by {
   to {
-    translate: calc(100cqw - 100%);
+    translate: min(0px, 100cqw - 100%);
   }
 }
 @keyframes pass-wall {
@@ -2129,17 +2158,17 @@
 }
 @keyframes scroll-through {
   to {
-    translate: 0 calc(100cqh - 100%);
+    translate: 0 min(0px, 100cqh - 100%);
   }
 }
 @keyframes climb {
   from {
-    translate: 0 calc(4 * var(--slot));
+    translate: 0 400%;
   }
 }
 @keyframes give-way {
   from {
-    translate: 0 calc(-1 * var(--slot));
+    translate: 0 -100%;
   }
 }
 @keyframes type {
@@ -2147,11 +2176,11 @@
     clip-path: inset(0 100% 0 0);
   }
   to {
-    clip-path: inset(0 -1.5em 0 0);
+    clip-path: inset(0);
   }
 }
 @keyframes type-on {
   from {
-    left: 0.15em;
+    left: 0;
   }
 }

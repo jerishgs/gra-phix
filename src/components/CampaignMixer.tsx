@@ -27,7 +27,7 @@ export default function CampaignMixer({ start, end, slider, budget, channels, re
   const split = shares(channels, at);
   return (
     <div className="mixer" style={{ '--at': at / 100 } as CSSProperties}>
-      <div aria-hidden className="mixer-goals"><span>{start}</span><span>{end}</span></div>
+      <div aria-hidden className="mixer-goals" style={{ '--chars': start.length + end.length } as CSSProperties}><span>{start}</span><span>{end}</span></div>
       <div className="mixer-slider">
         <span aria-hidden className="mixer-handle"><Marker /></span>
         <input id={id} type="range" min={0} max={100} value={at} onChange={(e) => setAt(Number(e.target.value))} aria-valuetext={`${start} ${100 - at}%, ${end} ${at}%`} />

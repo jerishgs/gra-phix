@@ -175,7 +175,7 @@ export async function Projects({ block, level, ctx }: BlockProps<'projects'>) {
       <div className="py-section">
         <div className="container-page"><Intro data={intro} level={level} center={align === 'center'} /></div>
         <CategoryFilter
-          items={projects.map((p) => ({ key: p.id, category: p.category, node: <ProjectTile project={p} level={item} label={labels.project} /> }))}
+          items={projects.map((p) => ({ key: p.id, category: p.category, node: <ProjectTile project={p} level={item} label={labels.projectTile} /> }))}
           all={labels.all}
           label={labels.filter}
           controls="container-page"
@@ -283,7 +283,7 @@ export async function Insights({ block, level, ctx }: BlockProps<'insights'>) {
       <div className="py-section">
         <div className="container-page"><Intro data={intro} level={level} center={align === 'center'} /></div>
         <CategoryFilter
-          items={posts.map((p) => ({ key: p.id, category: p.category, node: <Story post={p} level={item} label={labels.article} /> }))}
+          items={posts.map((p) => ({ key: p.id, category: p.category, node: <Story post={p} level={item} label={labels.story} /> }))}
           all={labels.all}
           label={labels.filter}
           controls="container-page"

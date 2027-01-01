@@ -15,7 +15,7 @@ async function Contact({ block, level, ctx }: BlockProps<'contact'>) {
   return (
     <Section block={block}>
       <div className="grid gap-16 text-left lg:grid-cols-12 lg:gap-x-8">
-        <div className="lg:sticky lg:top-[calc(var(--header-h)+3rem)] lg:col-span-4 lg:self-start">
+        <div className="column lg:sticky lg:top-[calc(var(--header-h)+3rem)] lg:col-span-4 lg:self-start">
           {title && <Heading level={level} className="t-h2">{title}</Heading>}
           {text && <p className="t-lead mt-6">{text}</p>}
           <dl className="reach">

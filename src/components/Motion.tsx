@@ -6,7 +6,7 @@ import { useLayoutEffect } from 'react';
 // Movement for the sections, which are plain HTML from the server. Entrances play once, when a
 // part is scrolled to. A part is only ever hidden while it is still below the screen, so without
 // this script, or with reduced motion, everything is simply there. Effects that follow the
-// scroll position are in globals.css.
+// scroll position are in globals.css and scenes.css.
 
 const OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const IN_OUT = 'cubic-bezier(0.76, 0, 0.24, 1)';

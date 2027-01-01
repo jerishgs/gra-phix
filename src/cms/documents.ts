@@ -147,7 +147,9 @@ export const GLOBALS = {
     fields: {
       service: small('Link to a service'),
       project: small('Link to a project'),
+      projectTile: small('Link to a project on the Portfolio page'),
       article: small('Link to an article'),
+      story: small('Link to an article on the Insights page'),
       all: { ...small('Filter that shows everything'), required: true },
       filter: small('Filter description, for screen readers'),
       by: small('Before the author’s name'),

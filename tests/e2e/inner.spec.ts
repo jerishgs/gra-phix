@@ -60,6 +60,14 @@ test('with reduced motion every scene is finished from the start', async ({ brow
   // The result that climbs is already at the top.
   await page.goto('http://localhost:3200/services/seo');
   expect(await climbed(page)).toBe(0);
+  // Turning the screen sets nothing in motion either.
+  const started = page.evaluate(() => new Promise<number>((done) => {
+    let count = 0;
+    document.addEventListener('transitionrun', () => { count++; });
+    setTimeout(() => done(count), 500);
+  }));
+  await page.setViewportSize({ width: 820, height: 1180 });
+  expect(await started).toBe(0);
 });
 
 test('each service can be opened from its own screen, by mouse and by keyboard', async ({ page }) => {

@@ -15,27 +15,28 @@ export function Hero({ block, level, ctx }: BlockProps<'hero'>) {
   const { layout, align } = block.settings;
   const cover = layout === 'cover' && (image ?? video);
   const split = layout === 'split' && image;
-  const center = align === 'center' && !split;
+  const middle = align === 'center';
+  const center = middle && !split;
   return (
     <Section block={block} backdrop={cover && <Backdrop image={image} video={video} settings={block.settings} labels={ctx.globals.labels} first={level === 1} />}>
       <div className={split ? 'grid gap-12 lg:grid-cols-12 lg:items-center' : ''}>
-        <div className={split ? 'lg:col-span-7' : `grid gap-8 ${center ? 'justify-items-center' : cover ? 'md:gap-10' : 'lg:grid-cols-12 lg:gap-14'}`}>
+        <div className={split ? 'column lg:col-span-7' : `grid gap-8 ${center ? 'justify-items-center' : cover ? 'md:gap-10' : 'lg:grid-cols-12 lg:gap-14'}`}>
           <div className={center || split || cover ? '' : 'lg:col-span-12'}>
             {level === 1 && ctx.service && <Breadcrumb to={PAGES.services.path} name={placeName(ctx.globals, PAGES.services)} here={ctx.service.title} />}
             {label && <p className="t-label mb-6">{label}</p>}
             <Heading level={level} className={`${split ? 't-h1' : headlineSize(title)} ${cover ? 'cover-title' : ''}`}>{title}</Heading>
           </div>
-          <div className={center ? 'max-w-2xl' : split ? 'mt-8 max-w-xl' : cover ? 'max-w-lg' : 'lg:col-span-6 lg:col-start-7'}>
+          <div className={center ? 'max-w-2xl' : split ? `mt-8 max-w-xl ${middle ? 'mx-auto' : ''}` : cover ? 'max-w-lg' : 'lg:col-span-6 lg:col-start-7'}>
             {text && <p className="t-lead">{text}</p>}
             {(isFilled(primary) || isFilled(secondary)) && (
-              <div className={`mt-8 flex flex-wrap gap-3 sm:gap-4 ${center ? 'justify-center' : ''}`}>
+              <div className={`mt-8 flex flex-wrap gap-3 sm:gap-4 ${middle ? 'justify-center' : ''}`}>
                 <Button link={primary} />
                 <Button link={secondary} outline />
               </div>
             )}
           </div>
         </div>
-        {split && <Picture image={split} sizes="(min-width: 64rem) 40vw, 100vw" className="h-auto w-full lg:col-span-5" first={level === 1} />}
+        {split && <Picture image={split} sizes="(min-width: 64rem) 40vw, 100vw" className="h-auto max-h-[90svh] w-full object-cover lg:col-span-5" first={level === 1} />}
       </div>
     </Section>
   );
@@ -51,7 +52,7 @@ export function Statement({ block, level }: BlockProps<'statement'>) {
       <div className={`grid gap-10 ${center ? 'justify-items-center' : `lg:grid-cols-12 ${beside ? 'lg:items-end' : 'lg:gap-y-20'}`}`}>
         <div className={center ? 'max-w-5xl' : beside ? 'lg:col-span-7' : 'lg:col-span-12'}>
           {label && <p className="t-label mb-6">{label}</p>}
-          <Heading level={level} className={beside ? 't-h2' : headlineSize(title, 48)}><Lit>{title}</Lit></Heading>
+          <Heading level={level} className={beside ? 't-h2' : headlineSize(title, 48)} lit>{title}</Heading>
         </div>
         {(text || isFilled(link)) && (
           <div className={`${center ? 'max-w-2xl' : beside ? 'lg:col-span-4 lg:col-start-9' : 'lg:col-span-5 lg:col-start-8'}`}>
@@ -74,7 +75,7 @@ export function Split({ block, level }: BlockProps<'split'>) {
     return (
       <Section block={block}>
         {label && <p className="t-label mb-6">{label}</p>}
-        <Heading level={level} className={headlineSize(title, 48)}><Lit>{title}</Lit></Heading>
+        <Heading level={level} className={headlineSize(title, 48)} lit>{title}</Heading>
         <div className="mt-12 grid gap-x-8 text-left lg:mt-20 lg:grid-cols-12">
           <span aria-hidden className="accent-line lg:col-span-4 lg:mt-4"><Marker /></span>
           <div className="lg:col-span-8">
@@ -143,11 +144,11 @@ export function Features({ block, level }: BlockProps<'features'>) {
     return (
       <Section block={block}>
         <div className="grid text-left lg:grid-cols-12">
-          <div className="lg:col-span-4"><div className="lg:sticky lg:top-[calc(var(--header-h)+3rem)]"><Intro data={intro} level={level} stacked /></div></div>
+          <div className="column lg:col-span-4"><div className="lg:sticky lg:top-[calc(var(--header-h)+3rem)]"><Intro data={intro} level={level} stacked /></div></div>
           <ul className="big-list lg:col-span-7 lg:col-start-6">
             {items.map((point, i) => (
               <li key={i}>
-                <Heading level={item} className="big-list-word"><Lit>{point.title}</Lit></Heading>
+                <Heading level={item} className="big-list-word" lit>{point.title}</Heading>
                 {point.text && <p className="mt-3 max-w-xl text-soft">{point.text}</p>}
               </li>
             ))}
@@ -183,7 +184,7 @@ export function Features({ block, level }: BlockProps<'features'>) {
         <ul>
           {items.map((point, i) => (
             <li key={i} className="grid gap-4 border-t border-rule py-9 text-left lg:grid-cols-12 lg:items-baseline lg:py-12">
-              <Heading level={item} className="t-h2 lg:col-span-6"><Lit>{point.title}</Lit></Heading>
+              <Heading level={item} className="t-h2 lg:col-span-6" lit>{point.title}</Heading>
               {point.text && <p className="t-lead lg:col-span-5 lg:col-start-8">{point.text}</p>}
             </li>
           ))}
@@ -229,7 +230,7 @@ export function Process({ block, level }: BlockProps<'process'>) {
       <Intro data={intro} level={level} center={align === 'center'} />
       <ol className={down ? 'space-y-14 border-l-2 border-rule text-left' : `path grid gap-y-12 text-left ${COLUMNS[steps.length] ?? 'sm:grid-cols-2 lg:grid-cols-4'}`} style={{ '--n': steps.length } as CSSProperties}>
         {steps.map((step, i) => (
-          <li key={i} className={down ? 'relative grid gap-3 pl-8 lg:grid-cols-12 lg:pl-14' : 'pt-9 pr-8'} style={{ '--i': i } as CSSProperties}>
+          <li key={i} className={down ? 'relative grid gap-3 pl-8 lg:grid-cols-12 lg:pl-14' : 'column pt-9 pr-8'} style={{ '--i': i } as CSSProperties}>
             <span className={down ? 'absolute top-2 -left-2' : 'path-stop'}><Marker /></span>
             <Heading level={item} className={`t-h3 ${down ? 'lg:col-span-4' : ''}`}><span className="mr-3 text-accent-text tabular-nums">{i + 1}</span>{step.title}</Heading>
             {step.text && <p className={`text-soft ${down ? 'lg:col-span-6' : 'mt-3 max-w-xs'}`}>{step.text}</p>}
@@ -251,7 +252,7 @@ export function CallToAction({ block, level, ctx }: BlockProps<'cta'>) {
   return (
     <Section block={block} backdrop={image && <Backdrop image={image} settings={block.settings} labels={ctx.globals.labels} />}>
       <div className={`grid gap-10 ${center ? 'justify-items-center' : image ? '' : 'lg:grid-cols-12 lg:gap-y-16'}`}>
-        <Heading level={level} className={`${headlineSize(title, 36)} ${center ? 'max-w-5xl' : image ? 'max-w-[8em]' : 'lg:col-span-11'}`}>{title}</Heading>
+        <Heading level={level} className={`${headlineSize(title, 36)} ${center ? 'max-w-5xl' : image ? 'max-w-[max(8em,calc(1em*var(--word)))]' : 'lg:col-span-11'}`}>{title}</Heading>
         <div className={center ? 'max-w-2xl' : image ? 'max-w-lg' : 'lg:col-span-5 lg:col-start-7'}>
           {text && <p className="t-lead">{text}</p>}
           <p className="mt-8 empty:hidden"><Button link={link} /></p>
@@ -267,7 +268,7 @@ export function Faq({ block, level }: BlockProps<'faq'>) {
   return (
     <Section block={block}>
       <div className="grid gap-10 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-4">
+        <div className="column space-y-6 lg:col-span-4">
           {title && <Heading level={level} className="t-h2">{title}</Heading>}
           {text && <p className="t-lead">{text}</p>}
         </div>

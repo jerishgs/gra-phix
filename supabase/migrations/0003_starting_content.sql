@@ -915,7 +915,9 @@ select key, content::jsonb, content::jsonb, now() from (values
 ('global/labels', $json${
  "service": "Explore service",
  "project": "View case study",
+ "projectTile": "View project",
  "article": "Read article",
+ "story": "Read more",
  "all": "All",
  "filter": "Filter by category",
  "by": "By",
