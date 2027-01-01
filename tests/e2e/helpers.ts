@@ -224,6 +224,11 @@ export async function faint(page: Page): Promise<string[]> {
 // Every screen width the site and the admin have to fit.
 export const WIDTHS = [320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280, 1366, 1440, 1600, 1920];
 
+// The page itself, and every area in it that scrolls on its own. Tables may scroll sideways.
+export const tooWide = (page: Page) => page.evaluate(() => [document.documentElement, ...document.querySelectorAll('body *')]
+  .filter((e) => e.scrollWidth > e.clientWidth && (e === document.documentElement || /auto|scroll/.test(getComputedStyle(e).overflowX)) && !e.querySelector(':scope > table'))
+  .map((e) => `${e.tagName} ${e.className}`.slice(0, 80)));
+
 /* ---------- editor ---------- */
 export const publishButton = (page: Page) => page.getByRole('button', { name: 'Publish', exact: true });
 export const state = (page: Page) => page.locator('header p[role="status"]');

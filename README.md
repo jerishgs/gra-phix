@@ -46,7 +46,7 @@ Everything a visitor can read or see is edited in the dashboard at `/admin`.
 ## How it works
 
 - `src/cms` describes every editable thing once: `fields.ts` (kinds of field), `blocks.ts` (section types), `documents.ts` (pages and site settings) and `collections.ts` (services, projects, articles). The dashboard's forms, the checks before publishing and the TypeScript types all come from it.
-- To add a section type, describe its fields and give it a place in `BLOCK_GROUPS` in `src/cms/blocks.ts`, and give it a component in `src/cms/render/index.tsx`. `tests/e2e/extremes.spec.ts` then tests it with its shortest and its longest content without being changed.
+- To add a section type, describe its fields and give it a place in `BLOCK_GROUPS` in `src/cms/blocks.ts`, and give it a component in `src/cms/render/index.tsx`. `tests/e2e/extremes.spec.ts` then tests it with its shortest and its longest content without being changed, on the website and in the editor.
 - Styles used on every page are in `src/app/globals.css`, those of single sections and pages in `src/app/scenes.css`.
 - A headline gets smaller until its widest word fits on its line (`--fit` in `globals.css`). Columns that hold headlines say how wide that line is (`--line`).
 - Drafts and published pages are rows in the `documents` table. Rich text is a small set of Markdown, turned into React elements and never into raw HTML.

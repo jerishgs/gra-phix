@@ -74,6 +74,9 @@
     background: var(--surface);
     -webkit-font-smoothing: antialiased;
   }
+  fieldset {
+    min-width: 0; /* browsers make it at least as wide as the longest line in it */
+  }
   :focus-visible {
     outline: 2px solid var(--accent-text);
     outline-offset: 3px;

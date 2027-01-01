@@ -100,6 +100,7 @@ Measured on a production build on the development machine, not on Vercel.
 | Screen widths | 25 pages at 14 widths from 320 to 1920 pixels: nothing cut off at an edge |
 | Accessibility | All pages and both menus on desktop and phone with axe, no findings |
 | Content | Every section with its shortest and its longest content at six widths; every text on a picture measured against its background |
-| Tests | 33 unit tests and 109 browser tests |
+| Dashboard | Every page, every opened section and every dialog at seven widths: nothing wider than its frame. The same with the longest content of every section |
+| Tests | 33 unit tests and 110 browser tests |
 
 To be repeated on the real hosting in phase F: the first visit to a page that is not in the cache, and slow phones.

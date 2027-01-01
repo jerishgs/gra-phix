@@ -167,7 +167,7 @@ function AddSection({ blocks, onAdd, onClose }: { blocks: Block[]; onAdd: (type:
       </div>
       <label className="flex flex-wrap items-center gap-3 font-semibold">
         Place it
-        <select value={position} onChange={(e) => setPosition(Number(e.target.value))} className="rounded-md border border-black/25 px-3 py-2 font-normal">
+        <select value={position} onChange={(e) => setPosition(Number(e.target.value))} className="max-w-full rounded-md border border-black/25 px-3 py-2 font-normal">
           <option value={0}>at the top</option>
           {blocks.map((b, i) => <option key={b.id} value={i + 1}>{i === blocks.length - 1 ? 'at the end' : `after “${summary(b) || BLOCKS[b.type].name}”`}</option>)}
         </select>

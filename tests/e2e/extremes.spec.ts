@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { ARTWORK } from '../../src/cms/artwork';
 import { BLOCKS, blockProblems, cleanBlocks, type Block, type BlockType } from '../../src/cms/blocks';
 import type { Fields } from '../../src/cms/fields';
-import { broken, db, misplaced, resize, unseen } from './helpers';
+import { broken, db, misplaced, openEditor, resize, tooWide, unseen } from './helpers';
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
@@ -51,19 +51,23 @@ const sections = (most: boolean) => (Object.keys(BLOCKS) as BlockType[]).flatMap
 });
 
 // A service page that is never published, so that neither visitors nor the other tests see it.
-async function preview(page: Page, name: string, blocks: Block[], check: () => Promise<void>) {
+async function sample(name: string, blocks: Block[], check: (key: string) => Promise<void>) {
   const { data, error } = await db.from('services').insert({ slug: name, title: 'Sections', summary: 'Sample', intro: 'Sample', published: false }).select('id').single();
   expect(error).toBeNull();
   const key = `service-page/${data!.id}`;
   try {
     expect((await db.from('documents').insert({ key, draft: { seo: {}, blocks } })).error).toBeNull();
-    await page.goto(`/admin/preview/services/${name}`);
-    await check();
+    await check(key);
   } finally {
     await db.from('documents').delete().eq('key', key);
     await db.from('services').delete().eq('slug', name);
   }
 }
+
+const preview = (page: Page, name: string, blocks: Block[], check: () => Promise<void>) => sample(name, blocks, async () => {
+  await page.goto(`/admin/preview/services/${name}`);
+  await check();
+});
 
 const PARTS = 3;
 for (const most of [false, true]) {
@@ -85,6 +89,30 @@ for (const most of [false, true]) {
     });
   }
 }
+
+test('the editor holds the longest content of every section', async ({ page }) => {
+  test.slow();
+  const all = sections(true);
+  const blocks = cleanBlocks(Object.keys(BLOCKS).map((type) => all.find((s) => s.type === type)));
+  await sample('sections-editor', blocks, async (key) => {
+    await openEditor(page, key);
+    const fits = async (what: string) => {
+      for (const width of [320, 1280]) {
+        await resize(page, width, 900);
+        expect.soft(await tooWide(page), `${what} at ${width}`).toEqual([]);
+      }
+    };
+    await page.getByRole('button', { name: 'Add section' }).click();
+    await fits('Add a section');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    for (const [i, { type }] of blocks.entries()) {
+      await page.locator('li[draggable="true"]').nth(i).getByRole('button').first().click();
+      for (const entry = page.locator('fieldset li:first-child [aria-expanded="false"]'); await entry.count();) await entry.first().click();
+      await fits(BLOCKS[type].name);
+      await page.getByRole('button', { name: 'All sections' }).click();
+    }
+  });
+});
 
 test.describe('with movement', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });

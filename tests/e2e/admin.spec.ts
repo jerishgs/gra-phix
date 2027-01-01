@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { EMAIL, PASSWORD, TEMPORARY, WIDTHS, createAdmin, db, openEditor, publishButton, resize, signIn, watch } from './helpers';
+import { EMAIL, PASSWORD, TEMPORARY, WIDTHS, createAdmin, db, openEditor, publishButton, resize, signIn, tooWide, watch } from './helpers';
 
 const ADMIN_PAGES = ['/admin', '/admin/enquiries', '/admin/pages', '/admin/services', '/admin/projects', '/admin/posts', '/admin/media', '/admin/settings', '/admin/account', '/admin/content/page/home', '/admin/content/global/header'];
 
@@ -80,15 +80,11 @@ test('enquiries can be found, opened and updated', async ({ page }) => {
 });
 
 test('the admin fits every screen from 320 to 1920 pixels', async ({ page }) => {
-  // The page itself, and every area in it that scrolls on its own. Tables may scroll sideways.
-  const tooWide = () => page.evaluate(() => [document.documentElement, ...document.querySelectorAll('body *')]
-    .filter((e) => e.scrollWidth > e.clientWidth && (e === document.documentElement || /auto|scroll/.test(getComputedStyle(e).overflowX)) && !e.querySelector(':scope > table'))
-    .map((e) => `${e.tagName} ${e.className}`.slice(0, 80)));
   for (const path of ADMIN_PAGES) {
     await page.goto(path);
     for (const width of WIDTHS) {
       await resize(page, width, 900);
-      expect(await tooWide(), `${path} at ${width}`).toEqual([]);
+      expect(await tooWide(page), `${path} at ${width}`).toEqual([]);
     }
   }
   await openEditor(page, 'page/home');
