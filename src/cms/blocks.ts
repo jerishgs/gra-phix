@@ -382,6 +382,13 @@ export function cleanBlocks(input: unknown): Block[] {
 // A section switched off for every kind of screen is as hidden as one that is not enabled.
 export const isShown = (b: Block) => b.enabled && (b.settings.desktop || b.settings.mobile);
 
+// The picture a page is shared with when nobody has chosen one: the first that visitors see.
+// A section can keep a picture that its design does not show at the moment.
+export function firstPicture(blocks: Block[]) {
+  const showsPicture = ({ settings }: Block) => !('layout' in settings && settings.layout === 'text') && !('picture' in settings && !settings.picture);
+  return blocks.filter((b) => isShown(b) && showsPicture(b)).map(({ data }) => ('image' in data ? data.image : null)).find(Boolean);
+}
+
 // Hides a section, or shows it again; after having been off for every screen it returns on all.
 export function toggleShown(b: Block): Block {
   if (isShown(b)) return { ...b, enabled: false };

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BLOCKS, BLOCK_GROUPS, cleanBlocks, newBlock, type BlockType } from '../../src/cms/blocks.ts';
+import { BLOCKS, BLOCK_GROUPS, cleanBlocks, firstPicture, newBlock, type BlockType } from '../../src/cms/blocks.ts';
 import { blocksWholeSite, cleanDocument, cleanPage, documentProblems, parseKey, type PageContent } from '../../src/cms/documents.ts';
 
 test('keys: only known pages, settings and service ids are accepted', () => {
@@ -76,4 +76,18 @@ test('contact details must be usable before they are published', () => {
 
 test('the dashboard offers every kind of section, each in one group', () => {
   assert.deepEqual(Object.values(BLOCK_GROUPS).flat().sort(), Object.keys(BLOCKS).sort());
+});
+
+test('a page is shared with the first picture that visitors really see on it', () => {
+  const file = (n: number) => `a27f0000-0000-4000-8000-00000000000${n}`;
+  const image = (n: number) => ({ id: file(n), path: `2026/${file(n)}.jpg`, alt: '', width: 1600, height: 1200 });
+  const hero = (n: number, layout: string) => ({ id: `hero-${n}`, type: 'hero', enabled: true, data: { title: 'Title', image: image(n) }, settings: { layout } });
+  const end = (n: number, picture: boolean) => ({ id: `end-${n}`, type: 'cta', enabled: true, data: { title: 'End', image: image(n) }, settings: { picture } });
+  const first = (...blocks: object[]) => firstPicture(cleanBlocks(blocks))?.id;
+  assert.equal(first(hero(1, 'cover'), end(2, true)), file(1));
+  assert.equal(first(hero(1, 'split'), end(2, true)), file(1));
+  assert.equal(first(hero(1, 'text'), end(2, true)), file(2));
+  assert.equal(first({ ...hero(1, 'cover'), enabled: false }, end(2, true)), file(2));
+  assert.equal(first(hero(1, 'text'), end(2, false), { id: 'x', type: 'image', enabled: true, data: { image: image(3) }, settings: {} }), file(3));
+  assert.equal(first(hero(1, 'text'), end(2, false)), undefined);
 });

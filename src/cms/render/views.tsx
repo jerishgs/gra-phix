@@ -7,7 +7,7 @@ import PageChange from '@/components/PageChange';
 import SmartLink from '@/components/SmartLink';
 import { findRecord, findRedirect, listed } from '@/lib/content';
 import { SITE_URL, articleData, breadcrumbData, organisationData, pageMetadata, serviceData } from '@/lib/seo';
-import { isShown, type Block } from '../blocks';
+import { firstPicture, isShown, type Block } from '../blocks';
 import { COLLECTIONS, type CollectionName } from '../collections';
 import { PAGES, type Globals, type PageName } from '../documents';
 import type { ImageValue } from '../fields';
@@ -30,9 +30,6 @@ async function load<C extends CollectionName>(collection: C, slug: string, draft
   if (!moved) notFound();
   return draft ? redirect(`/admin/preview${moved}`) : permanentRedirect(moved);
 }
-
-// The picture a page is shared with when nobody has chosen one.
-const firstPicture = (blocks: Block[]) => blocks.filter(isShown).map(({ data }) => ('image' in data ? data.image : null)).find(Boolean);
 
 /* ---------- pages made of sections ---------- */
 export async function PageView({ name, draft }: { name: PageName; draft: boolean }) {
