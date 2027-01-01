@@ -96,7 +96,7 @@ Measured on a production build on the development machine, not on Vercel.
 | --- | --- |
 | Routes | All 14 answer with 200, each with its own title, description, address, sharing picture and one main heading |
 | Lighthouse, inner pages, phone | Accessibility, best practices and SEO 100 on all 13. Performance 98 to 100 on Services, About and Social Media Management |
-| Lighthouse, homepage | Phone: performance 99 to 100, largest element after 1.4 s, 80 ms blocked. Desktop: 100 in all four |
+| Lighthouse, homepage | Phone: performance 96 to 100 in 11 runs, depending on how fast the machine was at the time; largest element after 1.4 s (2.0 s on the very first load), 90 to 190 ms blocked. Desktop: 100 in all four |
 | Screen widths | 25 pages at 14 widths from 320 to 1920 pixels: nothing cut off at an edge |
 | Accessibility | All pages and both menus on desktop and phone with axe, no findings |
 | Content | Every section with its shortest and its longest content at six widths; every text on a picture measured against its background |
