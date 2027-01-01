@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { db, holdArticles, html, openEditor, outlineProblems, publish, publishButton, refreshed, saved, state } from './helpers';
+import { db, holdArticles, html, openEditor, outlineProblems, publish, publishButton, refreshed, saved, shared, state } from './helpers';
 
 test('menu links can be added, moved and removed', async ({ page }) => {
   await openEditor(page, 'global/header');
@@ -122,7 +122,7 @@ test('statistics stay hidden until they are entered and switched on', async ({ p
   }
 });
 
-test('robots.txt is edited in the admin and cannot hide the whole site by accident', async ({ page }) => {
+test('robots.txt is edited in the admin and cannot hide the whole site by accident, and pages without a picture are shared with the default one', async ({ page }) => {
   await openEditor(page, 'global/seo');
   const rules = page.getByLabel(/^robots\.txt/);
   await rules.fill('User-agent: *\nDisallow: /');
@@ -131,6 +131,15 @@ test('robots.txt is edited in the admin and cannot hide the whole site by accide
   await rules.fill('User-agent: *\nDisallow: /admin\nDisallow: /drafts');
   await publish(page);
   await expect.poll(() => html(page, '/robots.txt')).toBe('User-agent: *\nDisallow: /admin\nDisallow: /drafts\n\nSitemap: https://gra-phix.in/sitemap.xml\n');
+
+  const project = { slug: 'shared-plain', title: 'Without a picture', category: 'Test sharing', summary: 'Only for the test.', published: true };
+  expect((await db.from('projects').upsert(project, { onConflict: 'slug' })).error).toBeNull();
+  expect((await shared(page, '/portfolio/shared-plain')).address).toBe('');
+  await page.getByRole('group', { name: 'Default image for social sharing' }).getByRole('button', { name: 'Choose image' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^One red among many/ }).click();
+  await publish(page);
+  await expect.poll(() => shared(page, '/portfolio/shared-plain')).toEqual({ address: expect.stringContaining('glance.jpg'), type: 'image/jpeg', small: true });
+  expect((await shared(page, '/portfolio')).address).toContain('portfolio-wide.jpg');
 });
 
 test('footer text and small labels', async ({ page }) => {

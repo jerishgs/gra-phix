@@ -5,7 +5,7 @@ import type { Fields, Values } from './fields.ts';
 export const SEO = {
   title: { kind: 'text', label: 'Search title', max: 70, help: 'Shown in search results and the browser tab. Leave empty to use the page name and the site name.' },
   description: { kind: 'textarea', label: 'Search description', max: 170, help: 'One or two sentences for search results. Leave empty to use the page’s own summary.' },
-  image: { kind: 'image', label: 'Image for social sharing', help: 'Best at 1200 × 630 pixels.' },
+  image: { kind: 'image', label: 'Image for social sharing', help: 'JPG or PNG, best at 1200 × 630 pixels. Leave empty to use the first picture on the page.' },
 } as const satisfies Fields;
 export type Seo = Values<typeof SEO>;
 

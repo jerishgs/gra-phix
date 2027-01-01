@@ -31,6 +31,9 @@ async function load<C extends CollectionName>(collection: C, slug: string, draft
   return draft ? redirect(`/admin/preview${moved}`) : permanentRedirect(moved);
 }
 
+// The picture a page is shared with when nobody has chosen one.
+const firstPicture = (blocks: Block[]) => blocks.filter(isShown).map(({ data }) => ('image' in data ? data.image : null)).find(Boolean);
+
 /* ---------- pages made of sections ---------- */
 export async function PageView({ name, draft }: { name: PageName; draft: boolean }) {
   const [page, globals] = await Promise.all([getPage(name, draft), getGlobals(draft)]);
@@ -47,7 +50,7 @@ export async function pageMeta(name: PageName): Promise<Metadata> {
   const [page, globals] = await Promise.all([getPage(name, false), getGlobals(false)]);
   // Not an empty result: with one, the title disappears as soon as the 404 page is interactive.
   if (!page) notFound();
-  return pageMetadata({ path: PAGES[name].path, globals, seo: page.seo, name: name === 'home' ? undefined : PAGES[name].name });
+  return pageMetadata({ path: PAGES[name].path, globals, seo: page.seo, name: name === 'home' ? undefined : PAGES[name].name, image: firstPicture(page.blocks) });
 }
 
 /* ---------- services ---------- */
@@ -67,7 +70,7 @@ export async function ServiceView({ slug, draft }: { slug: string; draft: boolea
 export async function serviceMeta(slug: string): Promise<Metadata> {
   const service = await load('services', slug, false);
   const [page, globals] = await Promise.all([getServicePage(service, false), getGlobals(false)]);
-  return pageMetadata({ path: `/services/${service.slug}`, globals, seo: page.seo, name: service.title, description: service.intro, image: service.image });
+  return pageMetadata({ path: `/services/${service.slug}`, globals, seo: page.seo, name: service.title, description: service.intro, image: firstPicture(page.blocks) ?? service.image });
 }
 
 /* ---------- projects ---------- */

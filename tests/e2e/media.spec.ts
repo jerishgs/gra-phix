@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ARTWORK } from '../../src/cms/artwork';
-import { db, html, openEditor, preview, publish, refreshed, saved } from './helpers';
+import { db, html, openEditor, preview, publish, refreshed, saved, shared } from './helpers';
 
 const drop = (page: Page, name: string, mimeType: string, buffer: Buffer) => page.getByLabel('Choose files to upload').setInputFiles({ name, mimeType, buffer });
 const picture = (page: Page) => page.screenshot({ clip: { x: 0, y: 0, width: 640, height: 400 } });
@@ -105,7 +105,7 @@ test('images and videos in a project reach the website, and are protected while 
   const cover = page.getByAltText('The finished cover');
   await expect.poll(() => cover.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
   await expect(page.locator('main img[src*="art%2Fglance.jpg"]')).toHaveCount(1);
-  await expect.poll(() => html(page, '/portfolio/picture-project')).toMatch(/property="og:image" content="[^"]+\.png"/);
+  expect(await shared(page, '/portfolio/picture-project')).toEqual({ address: expect.stringMatching(/^https:\/\/gra-phix\.in\/.+\.png/), type: 'image/png', small: true });
 
   await page.goto('/admin/media');
   await page.getByRole('button', { name: /project-cover\.png/ }).click();

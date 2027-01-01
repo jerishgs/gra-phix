@@ -104,7 +104,8 @@ test.describe('with movement', () => {
         // The row begins at the margin of the page, whatever comes first in it.
         const margin = await page.locator('.site-header a').first().evaluate((el) => Math.round(el.getBoundingClientRect().left));
         for (const view of await page.locator('.gallery').all()) {
-          await view.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: 'instant' }));
+          // Rounded down: a fraction of a pixel further, and the row is already on its way.
+          await view.evaluate((el) => window.scrollTo({ top: Math.floor(el.getBoundingClientRect().top + window.scrollY), behavior: 'instant' }));
           await expect.poll(() => view.locator('.gallery-intro > *, .gallery-text').first().evaluate((el) => Math.round(el.getBoundingClientRect().left))).toBe(margin);
         }
         // A picture of a whole web page is not a thin strip either.

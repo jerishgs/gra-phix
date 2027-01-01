@@ -1,16 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LIMITS } from '../../src/lib/validate';
-import { WIDTHS, broken, db, misplaced, resize, watch } from './helpers';
+import { WIDTHS, broken, db, misplaced, resize, shared, watch } from './helpers';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const SERVICES = ['graphic-design', 'social-media-management', 'ppc-advertising', 'branding', 'seo', 'website-development'];
 const ROUTES = ['/', '/about', '/services', ...SERVICES.map((s) => `/services/${s}`), '/portfolio', '/insights', '/contact'];
 
-test('every page has its own title, description and address, one main heading and no errors', async ({ page }) => {
+test('every page has its own title, description, address and picture for sharing, one main heading and no errors', async ({ page }) => {
   const errors = watch(page);
   const titles = new Set<string>();
   const descriptions = new Set<string>();
+  const pictures = new Set<string>();
   for (const route of ROUTES) {
     const response = await page.goto(route);
     expect(response!.status(), route).toBe(200);
@@ -19,6 +20,11 @@ test('every page has its own title, description and address, one main heading an
     descriptions.add((await page.locator('meta[name="description"]').getAttribute('content')) ?? '');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://gra-phix.in${route === '/' ? '' : route}`);
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', `https://gra-phix.in${route === '/' ? '' : route}`);
+    const { address, ...file } = await shared(page, route);
+    expect(file, route).toEqual({ type: 'image/jpeg', small: true });
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', address);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+    pictures.add(address);
     expect(await page.locator('meta[name="robots"][content*="noindex"]').count(), route).toBe(0);
     expect(response!.headers()).toMatchObject({ 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff' });
     // Headings never skip a level.
@@ -27,6 +33,7 @@ test('every page has its own title, description and address, one main heading an
   }
   expect(titles.size).toBe(ROUTES.length);
   expect(descriptions.size).toBe(ROUTES.length);
+  expect(pictures.size).toBe(ROUTES.length);
   expect(errors).toEqual([]);
 });
 

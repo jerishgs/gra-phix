@@ -178,7 +178,7 @@ export const GLOBALS = {
     fields: {
       siteName: { kind: 'text', label: 'Site name', max: 60, required: true },
       description: { kind: 'textarea', label: 'Default search description', max: 170, required: true },
-      image: { kind: 'image', label: 'Default image for social sharing', help: 'Best at 1200 × 630 pixels.' },
+      image: { kind: 'image', label: 'Default image for social sharing', help: 'For pages without a picture. JPG or PNG, best at 1200 × 630 pixels.' },
       robots: { kind: 'textarea', label: 'robots.txt', max: 3000, required: true, help: 'Rules for search engines. The sitemap address is added for you.' },
     },
   },

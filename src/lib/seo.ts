@@ -18,12 +18,19 @@ type Input = {
   article?: { publishedTime: string; modifiedTime: string; authors: string[] };
 };
 
+// Messengers skip large files and do not know SVG, so they get a small JPG or PNG of the picture.
+const SHARED_WIDTH = 1200; // one of the sizes in next.config.mjs
+const forSharing = ({ path, alt, width, height }: ImageValue) => {
+  const shown = Math.min(width, SHARED_WIDTH);
+  return { url: `/_next/image?url=${encodeURIComponent(mediaUrl(path))}&w=${SHARED_WIDTH}&q=75`, width: shown, height: Math.round((shown * height) / width), alt: alt || undefined };
+};
+
 export function pageMetadata({ path, globals, seo, name, description, image, article }: Input): Metadata {
   const { siteName } = globals.seo;
   const title = seo.title || (name ? `${name} | ${siteName}` : siteName);
   const text = seo.description || description || globals.seo.description;
-  const picture = seo.image ?? image ?? globals.seo.image;
-  const images = picture ? [{ url: mediaUrl(picture.path), width: picture.width, height: picture.height, alt: picture.alt }] : undefined;
+  const picture = [seo.image, image, globals.seo.image].find((p) => p && !p.path.endsWith('.svg'));
+  const images = picture ? [forSharing(picture)] : undefined;
   const shared = { title, description: text, url: path, siteName, locale: 'en_IN', images };
   return {
     title: { absolute: title },

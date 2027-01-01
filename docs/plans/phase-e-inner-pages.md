@@ -2,7 +2,7 @@
 
 Spec: sections 7 to 13, 15 to 18 of the redesign brief, and phase E in `docs/REDESIGN_PLAN.md`.
 Exit check: all routes return 200 with unique metadata.
-Status: in progress on the branch `redesign/v2`.
+Status: done on the branch `redesign/v2`. Decisions and results are at the end.
 
 ## Direction
 
@@ -74,3 +74,32 @@ Each task ends with its own tests passing. Tests are written first and must have
 ## Review focus
 
 Classes of input the examples do not show: one item or the maximum number of items in every new section, very long titles, missing pictures and texts, no projects or articles, a filter that leaves one tile, no hover, no pointer, no scroll-driven animations, reduced motion, right after a change of page, and the dashboard preview.
+
+## Decisions made on the way
+
+- **The eight scenes are ordinary section types.** They can be used on any page, and every word and picture in them is a field. Graphic Design and SEO show their capabilities inside the scene, not again as a list.
+- **Mock-ups show the agency's own brand and say so.** Real work replaces them as soon as there is some. Two pictures in the browser and phone illustration show the Services page of this website and have to be taken again when that page changes.
+- **Scenes stay put only where they fit.** The moving gallery is a vertical list on phones and upright tablets, and the service screens rest on the screen only while nothing of them is cut off.
+- **The header is solid over red openings and project covers,** where the logo and the menu could not be read otherwise.
+- **The newest article is the cover story,** and the filters list only categories that have entries.
+- **A project ends like the Portfolio page, an article like the Insights page.** Related projects are filled up with other categories when there are fewer than two of the same.
+- **Service and budget are visible choices** instead of lists that have to be opened. No budget is chosen in advance.
+- **Any content fits.** Headlines get smaller until their widest word fits, other long words break, and the shade on a picture reaches as far as the text on it. Limits in the fields keep the rest in shape.
+- **A page is shared with its first picture** unless another one is chosen, always as a small JPG or PNG, because messengers skip large files.
+- **The enquiry form needs the script,** as before. Without it the browser does not put the answers into the address.
+
+## Results
+
+Measured on a production build on the development machine, not on Vercel.
+
+| Check | Result |
+| --- | --- |
+| Routes | All 14 answer with 200, each with its own title, description, address, sharing picture and one main heading |
+| Lighthouse, inner pages, phone | Accessibility, best practices and SEO 100 on all 13. Performance 98 to 100 on Services, About and Social Media Management |
+| Lighthouse, homepage | Phone: performance 99 to 100, largest element after 1.4 s, 80 ms blocked. Desktop: 100 in all four |
+| Screen widths | 25 pages at 14 widths from 320 to 1920 pixels: nothing cut off at an edge |
+| Accessibility | All pages and both menus on desktop and phone with axe, no findings |
+| Content | Every section with its shortest and its longest content at six widths; every text on a picture measured against its background |
+| Tests | 32 unit tests and 109 browser tests |
+
+To be repeated on the real hosting in phase F: the first visit to a page that is not in the cache, and slow phones.

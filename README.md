@@ -31,7 +31,13 @@ Everything a visitor can read or see is edited in the dashboard at `/admin`.
 
 **Movement.** Each section has an entrance in its design settings. Visitors who ask their device for less motion see everything in place at once.
 
-**Hidden while empty.** Statistics, client logos, testimonials, the phone number, WhatsApp and social profiles start empty and do not show until real values are entered.
+**Hidden while empty.** Statistics, client logos, testimonials, the phone number, WhatsApp and social profiles start empty and do not show until real values are entered. "Featured work" appears with the first published project.
+
+**Filters.** The Portfolio and the Insights page offer the categories of what is published there. A new category is simply typed into a project or an article.
+
+**The end of a page.** A project ends with the closing section of the Portfolio page, an article with that of the Insights page.
+
+**Sharing.** When someone shares a page, its first picture appears with it. Another one can be chosen under "Search and sharing".
 
 **Files.** Images can be JPG, PNG, WebP, AVIF, GIF or SVG up to 15 MB; videos MP4 or WebM up to 50 MB. A file that is still used somewhere cannot be deleted.
 
@@ -40,13 +46,16 @@ Everything a visitor can read or see is edited in the dashboard at `/admin`.
 ## How it works
 
 - `src/cms` describes every editable thing once: `fields.ts` (kinds of field), `blocks.ts` (section types), `documents.ts` (pages and site settings) and `collections.ts` (services, projects, articles). The dashboard's forms, the checks before publishing and the TypeScript types all come from it.
-- To add a section type, describe its fields in `src/cms/blocks.ts` and give it a component in `src/cms/render/index.tsx`.
+- To add a section type, describe its fields and give it a place in `BLOCK_GROUPS` in `src/cms/blocks.ts`, and give it a component in `src/cms/render/index.tsx`. `tests/e2e/extremes.spec.ts` then tests it with its shortest and its longest content without being changed.
+- Styles used on every page are in `src/app/globals.css`, those of single sections and pages in `src/app/scenes.css`.
+- A headline gets smaller until its widest word fits on its line (`--fit` in `globals.css`). Columns that hold headlines say how wide that line is (`--line`).
 - Drafts and published pages are rows in the `documents` table. Rich text is a small set of Markdown, turned into React elements and never into raw HTML.
 - Public pages are built on the first visit and served from the cache until something is published, or for an hour. If the database is down, pages that are already cached stay online.
 - Publishing refreshes all pages twice, at once and five seconds later. The second time catches a page that was being built with the old content.
 - Files go straight from the browser to Supabase Storage, through a link the server signs.
 - The artwork is part of the code: the files are in `public/art` and listed in `src/cms/artwork.ts`.
-- Movement is in `src/components/Motion.tsx` (what starts when a section is reached) and `src/app/globals.css` (what follows the scroll position, and the change from page to page). Without it, every section shows its finished state.
+- Movement is in `src/components/Motion.tsx` (what starts when a section is reached) and in the two style files (what follows the scroll position, and the change from page to page). Without it, every section shows its finished state.
+- Two pictures in the browser and phone illustration show the Services page of this website (`site-wide.jpg`, `site-phone.jpg`). Take them again when that page changes visibly.
 - `src/components/Loader.tsx` is the loading screen. Its script runs before the page is painted, so it must not use anything from outside its own function.
 
 ## Setup

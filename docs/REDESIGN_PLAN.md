@@ -1,10 +1,10 @@
 # GRAPHIX_ redesign: audit and implementation plan
 
-Status: phases A to D are done on the branch `redesign/v2`. The live website has only had a fix for `robots.txt`; its database has not been changed.
+Status: phases A to E are done on the branch `redesign/v2`. The live website has only had a fix for `robots.txt`; its database has not been changed.
 
 ## 1. Audit of the site before the redesign
 
-As found on 22 December 2026. Phase C has since closed the gaps in editing, media, drafts and preview, and phase D those in the header, loading screen and movement.
+As found on 22 December 2026. Phase C has since closed the gaps in editing, media, drafts and preview, phase D those in the header, loading screen and movement, and phase E those on the inner pages.
 
 **Stack:** Next.js 16 (App Router), React 19, Tailwind v4, Supabase (service-role key on the server). About 2,300 lines of TypeScript and TSX.
 
@@ -54,7 +54,7 @@ Still open:
 | B | Design system: type scale (Manrope), spacing, colour tokens, motion rules, reduced-motion support, 100svh section rule | Style guide page renders at all breakpoints | Done |
 | C | Page-block CMS: storage for pages, blocks, media, stats, clients, settings; admin editor for block order, fields, visibility, draft and publish; live preview at desktop, tablet and mobile widths | Edits in the dashboard appear on the preview | Done |
 | D | Homepage built from blocks; header with mega-menu; full-screen mobile menu; preloader tied to real load state | Homepage passes Lighthouse and the responsive matrix | Done |
-| E | Inner pages: About, Services and six service pages, Portfolio and project details, Insights and articles, Contact, Privacy, Terms | All routes return 200 with unique metadata |  |
+| E | Inner pages: About, Services and six service pages, Portfolio and project details, Insights and articles, Contact, Privacy, Terms | All routes return 200 with unique metadata | Done. Privacy and Terms are prepared and wait for their texts |
 | F | Performance: remove unused code, optimise images and fonts, server components by default, client components only where interactive | Lighthouse performance target on the homepage and services page |  |
 | G | Testing: Playwright end-to-end suite for every route, CTA, form, admin CRUD, draft/publish, SEO files; responsive matrix (320 to 1920 px); console and hydration errors checked | Suite green | Test suite started in phase C |
 | H | Production release with rollback plan (previous deployment kept, database changes additive, backup of content taken first) | Verified on gra-phix.in |  |
@@ -69,8 +69,7 @@ Still open:
 
 ## 5. Carried over to later phases
 
-- **E:** pictures for the first section of the inner pages, breadcrumbs that visitors can see on service pages (search engines already get them), and a table of contents and share links on articles.
-- **F:** every public page also carries the text of the 404 page in its data. Vercel runs the server code in the US while the database is in Mumbai; moving the code to Mumbai should make uncached pages faster.
+- **F:** about 28 KB of script are loaded but not used, 14 KB are written for older browsers, and the styles hold up the first painting. Every public page also carries the text of the 404 page in its data. Vercel runs the server code in the US while the database is in Mumbai; moving the code to Mumbai should make uncached pages faster.
 
 ## 6. Release (phase H)
 

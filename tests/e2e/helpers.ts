@@ -243,6 +243,12 @@ export async function publish(page: Page) {
 }
 
 export const html = async (page: Page, path: string) => (await page.request.get(path)).text();
+// The picture that appears when the page is shared, and the file a messenger gets for it.
+export async function shared(page: Page, path: string) {
+  const address = (await html(page, path)).match(/property="og:image" content="([^"]+)"/)?.[1].replaceAll('&amp;', '&') ?? '';
+  const file = address ? await page.request.get(address.replace('https://gra-phix.in', ''), { headers: { accept: '*/*' } }) : null;
+  return { address, type: file?.headers()['content-type'], small: file?.ok() && (await file.body()).length < 600_000 };
+}
 
 // A page as visitors get it, once it contains the text. Publishing refreshes every page at once;
 // only a page that is being built at that moment follows some seconds later. Here that happens
