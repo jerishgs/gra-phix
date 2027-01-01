@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { db, html, openEditor, publish, refreshed, watch } from './helpers';
+import { db, html, openEditor, publish, refreshed, walk, watch, watchShifts } from './helpers';
 
 const visitor = { storageState: { cookies: [], origins: [] } };
 const jump = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => el.scrollIntoView({ behavior: 'instant', block: 'center' }));
@@ -48,8 +48,10 @@ test.describe('loading screen', () => {
     await expect(loader(still)).toBeHidden();
     await expect(still.locator('h1')).toBeVisible();
     const calm = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
+    await calm.addInitScript(() => window.addEventListener('opening', () => setTimeout(() => Object.assign(window, { line: getComputedStyle(document.querySelector('.loader-line')!).opacity }), 100)));
     await calm.goto('http://localhost:3200/');
     await expect(loader(calm)).toBeHidden({ timeout: 3000 });
+    expect(await calm.evaluate(() => (window as unknown as { line?: string }).line)).toBe('0'); // it does not lie across the open page
   });
 });
 
@@ -59,6 +61,27 @@ test.describe('for visitors', () => {
   test('the picture at the top of a page is asked for before the other files', async ({ page }) => {
     const [head] = (await html(page, '/')).split('<body');
     expect(head).toMatch(/<link rel="preload" as="image"[^>]*hero\.jpg[^>]*fetchPriority="high"/);
+  });
+
+  // Search engines judge the speed of a page by when its largest element appeared. The picture is there first;
+  // the video that begins on top of it later must not count as a larger one.
+  test('the picture at the top stays the largest element when the video begins', async ({ browser }) => {
+    for (const viewport of [{ width: 412, height: 823 }, { width: 411, height: 731 }, { width: 820, height: 1180 }, { width: 1366, height: 768 }]) {
+      const page = await (await browser.newContext({ viewport, deviceScaleFactor: 1.75 })).newPage();
+      await page.addInitScript(() => {
+        const largest: string[] = [];
+        Object.assign(window, { largest });
+        new PerformanceObserver((list) => { for (const e of list.getEntries() as (PerformanceEntry & { element?: Element })[]) largest.push(e.element?.tagName ?? ''); }).observe({ type: 'largest-contentful-paint', buffered: true });
+      });
+      await page.goto('http://localhost:3200/');
+      const video = page.locator('#hero video');
+      await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(1);
+      await expect(video).toHaveCSS('opacity', '1');
+      expect(await page.evaluate(() => (window as unknown as { largest: string[] }).largest.at(-1)), `at ${viewport.width}`).toBe(viewport.width < viewport.height ? 'IMG' : 'H1'); // what fills the screen does not count
+      const [below, above] = await Promise.all(['img', 'video'].map((tag) => page.locator(`#hero .backdrop ${tag}`).boundingBox()));
+      expect(above).toEqual(below); // and both show the same crop
+      await page.close();
+    }
   });
 
   test('headlines and pictures arrive when they are scrolled to, and nothing stays hidden', async ({ page }) => {
@@ -146,28 +169,11 @@ test.describe('for visitors', () => {
   for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]] as const) {
     test(`nothing jumps while the page loads and is scrolled (${name})`, async ({ page }) => {
       await page.setViewportSize(viewport);
-      await page.addInitScript(() => {
-        // What moves behind the loading screen is seen by nobody, but counts in the total.
-        const seen = { shifts: [] as string[], total: 0 };
-        let opened = Infinity;
-        window.addEventListener('opening', () => { opened = performance.now(); });
-        Object.assign(window, { seen });
-        new PerformanceObserver((list) => {
-          for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean; sources: { node: Node | null }[] })[]) {
-            if (e.hadRecentInput) continue;
-            seen.total += e.value;
-            if (e.value > 0.001 && e.startTime > opened) seen.shifts.push(`${e.value.toFixed(3)} ${e.sources.map((s) => (s.node as Element | null)?.outerHTML?.slice(0, 80)).join(' | ')}`);
-          }
-        }).observe({ type: 'layout-shift', buffered: true });
-      });
+      const seen = await watchShifts(page);
       await page.goto('/');
       await expect(loader(page)).toBeHidden();
-      const height = await page.evaluate(() => document.body.scrollHeight);
-      for (let y = 0; y < height; y += 300) {
-        await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
-        await page.waitForTimeout(60);
-      }
-      const { shifts, total } = await page.evaluate(() => (window as unknown as { seen: { shifts: string[]; total: number } }).seen);
+      await walk(page);
+      const { shifts, total } = await seen();
       expect(shifts).toEqual([]);
       expect(total).toBeLessThan(0.05);
     });

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { BLOCKS, MAX_BLOCKS, isShown, newBlock, toggleShown, type Block, type BlockType } from '@/cms/blocks';
+import { BLOCKS, BLOCK_GROUPS, MAX_BLOCKS, isShown, newBlock, toggleShown, type Block, type BlockType } from '@/cms/blocks';
 import type { DocumentProblem, PageContent } from '@/cms/documents';
 import type { Fields } from '@/cms/fields';
 import { Icon, button, danger, iconButton } from '../ui';
@@ -165,23 +165,28 @@ function AddSection({ blocks, onAdd, onClose }: { blocks: Block[]; onAdd: (type:
         <h2 className="text-xl font-bold">Add a section</h2>
         <button type="button" onClick={() => dialog.current?.close()} aria-label="Close" className={iconButton}><Icon name="close" /></button>
       </div>
-      <label className="mb-5 flex flex-wrap items-center gap-3 font-semibold">
+      <label className="flex flex-wrap items-center gap-3 font-semibold">
         Place it
         <select value={position} onChange={(e) => setPosition(Number(e.target.value))} className="rounded-md border border-black/25 px-3 py-2 font-normal">
           <option value={0}>at the top</option>
           {blocks.map((b, i) => <option key={b.id} value={i + 1}>{i === blocks.length - 1 ? 'at the end' : `after “${summary(b) || BLOCKS[b.type].name}”`}</option>)}
         </select>
       </label>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {(Object.keys(BLOCKS) as BlockType[]).map((type) => (
-          <li key={type}>
-            <button type="button" onClick={() => onAdd(type, position)} className="flex h-full w-full flex-col rounded-lg border border-black/15 p-3 text-left hover:border-ink hover:bg-mist">
-              <span className="block font-semibold">{BLOCKS[type].name}</span>
-              <span className="block text-sm text-muted">{BLOCKS[type].about}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {Object.entries(BLOCK_GROUPS).map(([group, types]) => (
+        <section key={group} className="mt-7">
+          <h3 className="mb-2 font-bold">{group}</h3>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {types.map((type) => (
+              <li key={type}>
+                <button type="button" onClick={() => onAdd(type, position)} className="flex h-full w-full flex-col rounded-lg border border-black/15 p-3 text-left hover:border-ink hover:bg-mist">
+                  <span className="block font-semibold">{BLOCKS[type].name}</span>
+                  <span className="block text-sm text-muted">{BLOCKS[type].about}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </dialog>
   );
 }

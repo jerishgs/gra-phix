@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { EMAIL, PASSWORD, TEMPORARY, WIDTHS, createAdmin, db, openEditor, publishButton, signIn, watch } from './helpers';
+import { EMAIL, PASSWORD, TEMPORARY, WIDTHS, createAdmin, db, openEditor, publishButton, resize, signIn, watch } from './helpers';
 
 const ADMIN_PAGES = ['/admin', '/admin/enquiries', '/admin/pages', '/admin/services', '/admin/projects', '/admin/posts', '/admin/media', '/admin/settings', '/admin/account', '/admin/content/page/home', '/admin/content/global/header'];
 
@@ -87,13 +87,13 @@ test('the admin fits every screen from 320 to 1920 pixels', async ({ page }) => 
   for (const path of ADMIN_PAGES) {
     await page.goto(path);
     for (const width of WIDTHS) {
-      await page.setViewportSize({ width, height: 900 });
+      await resize(page, width, 900);
       expect(await tooWide(), `${path} at ${width}`).toEqual([]);
     }
   }
   await openEditor(page, 'page/home');
   for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: 900 });
+    await resize(page, width, 900);
     await expect(publishButton(page), `Publish at ${width}`).toBeInViewport({ ratio: 1 });
   }
 });

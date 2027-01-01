@@ -12,7 +12,8 @@ const OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const IN_OUT = 'cubic-bezier(0.76, 0, 0.24, 1)';
 const HEADLINES = ':is(.t-display, .t-h1, .t-h2, .t-figure, .journey-word)';
 
-type Entrance = () => void;
+// Something hidden that waits to be scrolled to.
+type Entrance = Pick<Animation, 'play' | 'cancel'>;
 
 const LINE = 'calc(50% - 2px)';
 const ENTRANCES: Record<string, { from: Keyframe[]; options: KeyframeAnimationOptions }> = {
@@ -44,9 +45,31 @@ function rise(el: HTMLElement) {
   void Promise.allSettled(moves.map((m) => m.finished)).then(restore);
 }
 
+// A figure counts up to its value. Its text keeps its form on the way: signs before and after,
+// commas and decimals.
+function count(el: HTMLElement) {
+  const text = el.textContent ?? '';
+  const figure = /\d+(?:[.,]\d+)*/.exec(text)?.[0];
+  if (!figure) return rise(el);
+  const digits = figure.replace(/\D/g, '');
+  const decimals = /[.,](\d{1,2}|\d{4,})$/.exec(figure)?.[1].length ?? 0;
+  const start = performance.now();
+  const step = (now: number) => {
+    const t = Math.min(1, Math.max(0, now - start) / 1600); // a frame can carry a time just before the start
+    const value = String(Math.round(Number(digits) * (1 - (1 - t) ** 4))).padStart(decimals + 1, '0');
+    // From the right, so that a comma appears together with the digit before it.
+    let left = value.length;
+    let shown = '';
+    for (let i = figure.length - 1; i >= 0 && left > 0; i--) shown = (/\d/.test(figure[i]) ? value[--left] : figure[i]) + shown;
+    el.textContent = t < 1 ? text.replace(figure, shown) : text;
+    if (t < 1 && el.isConnected) requestAnimationFrame(step);
+  };
+  step(start);
+}
+
 const isPlain = (el: HTMLElement) => el.childElementCount === 0;
 
-// Hides what waits below the screen and returns what to do when it is reached.
+// Hides what waits below the screen.
 function prepare(area: HTMLElement): Map<Element, Entrance> {
   const kind = area.dataset.animate!;
   const waiting = new Map<Element, Entrance>();
@@ -55,13 +78,13 @@ function prepare(area: HTMLElement): Map<Element, Entrance> {
     const { from, options } = ENTRANCES[name];
     const animation = el.animate(from, { ...options, fill: 'backwards' });
     animation.pause();
-    waiting.set(watched, () => animation.play());
+    waiting.set(watched, animation);
   };
   if (kind === 'reveal') {
     for (const el of area.querySelectorAll<HTMLElement>(HEADLINES)) {
       if (!isPlain(el) || !isBelow(el)) continue;
       const hidden = el.animate({ opacity: [0, 0] }, { duration: 1, fill: 'both' });
-      waiting.set(el, () => { hidden.cancel(); rise(el); });
+      waiting.set(el, { play: () => { hidden.cancel(); (el.matches('.t-figure') ? count : rise)(el); }, cancel: () => hidden.cancel() });
     }
     for (const el of area.querySelectorAll<HTMLElement>('.frame')) if (isBelow(el)) add(el.parentElement!, el, 'open');
   } else if (Object.hasOwn(ENTRANCES, kind) && isBelow(area)) {
@@ -76,14 +99,19 @@ function entrances(stop: AbortSignal) {
     for (const { target, isIntersecting } of entries) {
       if (!isIntersecting) continue;
       observer.unobserve(target);
-      waiting.get(target)?.();
+      waiting.get(target)?.play();
       waiting.delete(target);
     }
   }, { rootMargin: '0px 0px -12%' });
   for (const el of waiting.keys()) observer.observe(el);
-  const all = () => waiting.forEach((play) => play());
-  window.addEventListener('beforeprint', all, { signal: stop });
-  stop.addEventListener('abort', () => observer.disconnect());
+  const show = () => {
+    observer.disconnect();
+    waiting.forEach((entrance) => entrance.cancel());
+    waiting.clear();
+  };
+  window.addEventListener('beforeprint', show, { signal: stop });
+  window.addEventListener('rearrange', show, { signal: stop }); // a list is filtered: CategoryFilter.tsx
+  stop.addEventListener('abort', show);
 }
 
 // Browsers leave out a picture that is clipped away, and most of ours open from a line. So they
@@ -100,19 +128,51 @@ function fetchAhead(stop: AbortSignal) {
   stop.addEventListener('abort', () => observer.disconnect());
 }
 
-// Marks the item that has been scrolled to, or that is pointed at or focused.
+// Marks the item that is pointed at, tapped or focused. The pictures beside a list also follow
+// what has been scrolled to.
 function follow(stop: AbortSignal) {
-  for (const list of document.querySelectorAll<HTMLElement>('.stage > ul')) {
+  for (const list of document.querySelectorAll<HTMLElement>('.stage > ul, .expand')) {
     const items = [...list.querySelectorAll<HTMLElement>('[data-item]')];
     const mark = (item: Element) => items.forEach((i) => i.closest('li')!.toggleAttribute('data-active', i === item));
-    const observer = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && mark(e.target)), { rootMargin: '-70% 0px -30%' });
     for (const item of items) {
-      observer.observe(item);
       item.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && mark(item), { signal: stop });
-      item.addEventListener('focus', () => mark(item), { signal: stop });
+      item.addEventListener('focusin', () => mark(item), { signal: stop });
+      item.addEventListener('click', () => mark(item), { signal: stop });
     }
+    if (list.matches('.expand')) continue;
+    const observer = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && mark(e.target)), { rootMargin: '-70% 0px -30%' });
+    for (const item of items) observer.observe(item);
     stop.addEventListener('abort', () => observer.disconnect());
   }
+}
+
+// Marks the heading that is being read in a list of contents.
+function contents(stop: AbortSignal) {
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
+  const headings = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+  if (!links.length) return;
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    const reached = headings.findLastIndex((h) => h && h.getBoundingClientRect().top < window.innerHeight / 3);
+    links.forEach((link, i) => (i === reached ? link.setAttribute('aria-current', 'location') : link.removeAttribute('aria-current')));
+  };
+  update();
+  window.addEventListener('scroll', () => { frame ||= requestAnimationFrame(update); }, { signal: stop, passive: true });
+  stop.addEventListener('abort', () => cancelAnimationFrame(frame));
+}
+
+// A part with a scroll bar of its own can be reached with the keyboard, for as long as it has one.
+function scrollers(stop: AbortSignal) {
+  const parts = document.querySelectorAll<HTMLElement>('[data-scroller]');
+  const check = () => parts.forEach((el) => {
+    const { overflowX, overflowY } = getComputedStyle(el);
+    const scrolls = (overflowX === 'auto' && el.scrollWidth > el.clientWidth) || (overflowY === 'auto' && el.scrollHeight > el.clientHeight);
+    if (scrolls) el.tabIndex = 0;
+    else el.removeAttribute('tabindex');
+  });
+  check();
+  window.addEventListener('resize', check, { signal: stop });
 }
 
 // A panel may only stay in place while the next one covers it if all of it can be seen.
@@ -154,6 +214,8 @@ export default function Motion() {
     const { signal } = ending;
     fetchAhead(signal);
     follow(signal);
+    contents(signal);
+    scrollers(signal);
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       entrances(signal);
       pin(signal);

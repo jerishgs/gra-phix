@@ -51,6 +51,7 @@
     --fg: var(--color-ink);
     --soft: var(--color-muted);
     --rule: var(--color-line);
+    --control: #8a8a8a; /* outlines that show where to type or choose: at least 3 to 1 on every ground */
     --accent-text: #e00007;
   }
   @media (width >= 48rem) {
@@ -129,6 +130,7 @@
 
   /* A page section. Its background decides every text and line colour inside it. */
   .section {
+    --shade: var(--surface);
     position: relative;
     padding-block: var(--spacing-section);
     color: var(--fg);
@@ -140,10 +142,12 @@
   .section[data-bg="charcoal"],
   .section[data-bg="black"],
   .on-dark {
+    --shade: #000;
     --surface: var(--color-ink);
     --fg: #fff;
     --soft: rgb(255 255 255 / 0.72);
     --rule: rgb(255 255 255 / 0.2);
+    --control: rgb(255 255 255 / 0.45);
     --accent-text: #ff3a3f;
   }
   .section[data-bg="charcoal"] {
@@ -154,6 +158,7 @@
     --fg: #fff;
     --soft: #fff;
     --rule: rgb(255 255 255 / 0.45);
+    --control: rgb(255 255 255 / 0.8);
     --accent-text: #fff;
   }
   /* Fills the space below the sticky header, and grows when the content needs more. */
@@ -294,6 +299,14 @@
   .prose hr {
     border-color: var(--rule);
   }
+  .prose > img {
+    width: 100%;
+    height: auto;
+  }
+  .prose > .upright {
+    width: auto;
+    max-height: 85svh;
+  }
 }
 
 /* ------------------------------------------------------------------
@@ -328,7 +341,8 @@
     opacity: 0;
     transition: opacity 300ms, background-color 300ms;
   }
-  .site-header[data-solid="true"]::before {
+  .site-header[data-solid="true"]::before,
+  .site:has(:is(.page, .page > article) > :nth-child(1 of .section):is([data-bg="red"], [data-header="solid"])) > .site-header:not([data-tone])::before {
     opacity: 1;
   }
   /* Dims the page behind the open services menu. */
@@ -375,7 +389,7 @@
   .nav-link::after {
     transition: transform 400ms var(--ease-out);
   }
-  .nav-link:is(:hover, :focus-visible, [aria-current])::after {
+  .nav-link:is(:hover, :focus-visible, [aria-current], [aria-pressed="true"])::after {
     transform: scaleX(1);
     transform-origin: left;
   }
@@ -535,25 +549,11 @@
 /* Lists whose first or alternating items are larger. The rule is in CSS so it still holds
    after the visitor filters the list. */
 @layer components {
-  .project-grid,
-  .article-grid,
   .article-lead {
     display: grid;
     gap: 4rem 2rem;
   }
   @media (width >= 64rem) {
-    .project-grid {
-      grid-template-columns: repeat(12, 1fr);
-      row-gap: 6rem;
-    }
-    .project-grid > :nth-child(4n + 1),
-    .project-grid > :nth-child(4n) {
-      grid-column: span 7;
-    }
-    .project-grid > :nth-child(4n + 2),
-    .project-grid > :nth-child(4n + 3) {
-      grid-column: span 5;
-    }
     .article-lead {
       grid-template-columns: 7fr 4fr;
       column-gap: 8.33%;
@@ -561,19 +561,6 @@
     .article-lead > :first-child {
       grid-row: span 2;
     }
-    .article-grid {
-      grid-template-columns: repeat(3, 1fr);
-    }
-    .article-grid > :first-child {
-      grid-column: 1 / -1;
-    }
-    .article-grid > :first-child > :has(img) {
-      display: grid;
-      grid-template-columns: 7fr 4fr;
-      column-gap: 8.33%;
-      align-items: end;
-    }
-    .article-grid > :first-child .article-title,
     .article-lead > :first-child .article-title {
       font-size: var(--text-h2);
       font-weight: 800;
@@ -604,20 +591,33 @@
     overflow: clip;
   }
   .backdrop {
+    --most: 85%;
+    --half: 50%;
+    --least: 40%;
     position: absolute;
     inset: 0;
     overflow: clip;
-    background: var(--color-ink);
+    background: var(--surface);
+  }
+  /* Below a solid header (SiteHeader.tsx) the picture starts at its lower edge. */
+  :is(.page, .page > article) > :nth-child(1 of .section):is([data-bg="red"], [data-header="solid"]) > .backdrop {
+    top: var(--header-h);
+  }
+  /* Dark text, and white text on red, need more of it. */
+  .section:is([data-bg="white"], [data-bg="mist"], [data-bg="red"]) > .backdrop {
+    --most: 92%;
+    --half: 80%;
+    --least: 70%;
   }
   .backdrop::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.4));
+    background: linear-gradient(to top, color-mix(in srgb, var(--shade) var(--most), transparent), color-mix(in srgb, var(--shade) var(--half), transparent), color-mix(in srgb, var(--shade) var(--least), transparent));
   }
   .backdrop[data-shade="light"]::after {
-    background: linear-gradient(to right, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.45) 38%, transparent 66%);
+    background: linear-gradient(to right, color-mix(in srgb, var(--shade) calc(var(--most) - 5%), transparent), color-mix(in srgb, var(--shade) calc(var(--half) - 5%), transparent) 38%, transparent 66%);
   }
   .backdrop[data-shade="none"]::after {
     background: none;
@@ -645,7 +645,7 @@
       height: max(66svh, 22rem);
     }
     .backdrop:is([data-shade="light"], [data-shade="none"])::after {
-      background: linear-gradient(to top, var(--color-ink), transparent 25%);
+      background: linear-gradient(to top, var(--surface), transparent 25%);
     }
     .backdrop:is([data-shade="light"], [data-shade="none"]) + .container-page {
       isolation: isolate;
@@ -653,9 +653,34 @@
     .backdrop:is([data-shade="light"], [data-shade="none"]) + .container-page::before {
       content: "";
       position: absolute;
-      inset: -8rem 0 0;
+      inset: -8rem 0 calc(-1 * var(--spacing-section));
       z-index: -1;
-      background: linear-gradient(transparent, rgb(11 11 11 / 0.75) 8rem, rgb(11 11 11 / 0.85));
+      background: linear-gradient(transparent, color-mix(in srgb, var(--surface) 75%, transparent) 8rem, color-mix(in srgb, var(--surface) 85%, transparent));
+    }
+    /* Light and red grounds end the picture completely, so it stands a little higher. */
+    .section:is([data-bg="white"], [data-bg="mist"], [data-bg="red"]) > .backdrop:is([data-shade="light"], [data-shade="none"]) {
+      height: max(56svh, 20rem);
+    }
+    .section:is([data-bg="white"], [data-bg="mist"], [data-bg="red"]) > .backdrop:is([data-shade="light"], [data-shade="none"]) + .container-page::before {
+      background: linear-gradient(transparent, var(--surface) 8rem);
+    }
+  }
+  .cover-title {
+    max-width: 11em;
+  }
+  /* The picture has its weight on the right: the headline keeps to the other half. */
+  @media (min-aspect-ratio: 1/1) and (width >= 48rem) {
+    .backdrop[data-focus="right-third"] + .container-page {
+      --room: calc(54vw - max(var(--spacing-gutter), (100vw - var(--container-page)) / 2 + var(--spacing-gutter)));
+    }
+    .backdrop[data-focus="right-third"] + .container-page :is(.t-display, .t-h1, .t-lead) {
+      max-width: var(--room);
+    }
+    .backdrop[data-focus="right-third"] + .container-page :is(.t-display, .t-h1) {
+      font-size: min(var(--text-h1), var(--room) / 7.5);
+    }
+    .backdrop[data-focus="right-third"] + .container-page .t-display {
+      font-size: min(var(--text-display), var(--room) / 6.9);
     }
   }
 
@@ -1138,10 +1163,11 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    /* The picture of the first section stays behind while the page moves on. */
+    /* The picture of the first section stays behind while the page moves on. Counted from the top
+       of the screen, not from below the header, or it would start out of place. */
     :is(.page, .page > article) > :nth-child(1 of .section) > .backdrop {
       animation: stay linear both;
-      animation-timeline: view();
+      animation-timeline: view(block 0px);
       animation-range: exit;
     }
     /* Later ones open from a line. */
@@ -1412,6 +1438,10 @@ html:active-view-transition {
     view-transition-name: whatsapp;
   }
 }
+/* A filter only moves the items of a list, and the footer goes where the list ends. */
+html:active-view-transition-type(filter) .site-footer {
+  view-transition-name: none;
+}
 /* A menu that closes uncovers the next page by itself, so nothing may lie on top of it. */
 html:active-view-transition-type(menu) :is(.site-header, .site-footer, .whatsapp) {
   view-transition-name: none;
@@ -1439,6 +1469,30 @@ html:active-view-transition-type(menu) :is(.site-header, .site-footer, .whatsapp
 ::view-transition-new(.page) {
   animation: open-page 450ms var(--ease-in-out);
 }
+/* Items that stay move to their new places, new ones open from a line, the others close. */
+::view-transition-group(.item) {
+  animation-duration: 700ms;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(.item) {
+  display: none;
+}
+::view-transition-old(.item-out) {
+  animation: close-item 250ms ease-in forwards;
+}
+::view-transition-new(.item-in) {
+  animation: open-item 500ms 100ms var(--ease-in-out) backwards;
+}
+@keyframes close-item {
+  to {
+    clip-path: inset(0 0 100%);
+  }
+}
+@keyframes open-item {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+}
 @keyframes open-page {
   from {
     clip-path: inset(0 0 calc(100% - var(--header-h)) 0);
@@ -1452,9 +1506,10 @@ html:active-view-transition-type(menu) :is(.site-header, .site-footer, .whatsapp
   html {
     scroll-behavior: auto;
   }
-  ::view-transition-group(footer),
-  ::view-transition-new(.page) {
-    animation: none;
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
   *,
   *::before,
@@ -1462,5 +1517,6 @@ html:active-view-transition-type(menu) :is(.site-header, .site-footer, .whatsapp
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }

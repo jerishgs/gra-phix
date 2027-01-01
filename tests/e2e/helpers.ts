@@ -20,6 +20,12 @@ export async function signIn(page: Page, email: string, password: string) {
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
+// Another screen size, once the page has been laid out for it.
+export async function resize(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+}
+
 // Every screen width the site and the admin have to fit.
 export const WIDTHS = [320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280, 1366, 1440, 1600, 1920];
 
@@ -73,4 +79,32 @@ export function watch(page: Page): string[] {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(String(e)));
   return errors;
+}
+
+// Notes everything that jumps from now on. What moves behind the loading screen is seen by nobody, but
+// counts in the total. Every page starts anew.
+export async function watchShifts(page: Page) {
+  await page.addInitScript(() => {
+    const seen = { shifts: [] as string[], total: 0 };
+    let opened = sessionStorage.getItem('opened') ? 0 : Infinity; // only the first page has a loading screen
+    window.addEventListener('opening', () => { opened = performance.now(); });
+    Object.assign(window, { seen });
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean; sources: { node: Node | null }[] })[]) {
+        if (e.hadRecentInput) continue;
+        seen.total += e.value;
+        if (e.value > 0.001 && e.startTime > opened) seen.shifts.push(`${e.value.toFixed(3)} ${e.sources.map((s) => (s.node as Element | null)?.outerHTML?.slice(0, 80)).join(' | ')}`);
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { seen: { shifts: string[]; total: number } }).seen);
+}
+
+// Goes down the page as a visitor would.
+export async function walk(page: Page) {
+  const height = await page.evaluate(() => document.body.scrollHeight);
+  for (let y = 0; y < height; y += 300) {
+    await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+    await page.waitForTimeout(60);
+  }
 }

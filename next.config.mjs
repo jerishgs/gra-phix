@@ -13,6 +13,9 @@ const nextConfig = {
   reactStrictMode: true,
   images: {
     formats: ['image/avif', 'image/webp'],
+    // Nothing wider than the site's own pictures: they would only be stored twice, and browsers would
+    // take them for enlarged ones.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2400],
     // Only files from our own media library go through the image optimiser.
     remotePatterns: supabase ? [new URL('/storage/v1/object/public/media/**', supabase)] : [],
     // For a local test database only; a hosted Supabase project never has such an address.

@@ -250,7 +250,19 @@ select key, content::jsonb, content::jsonb, now() from (values
    "enabled": true,
    "data": {
     "title": "We create brands that are seen, remembered and chosen.",
-    "text": "Creative thinking, strategic design and digital expertise come together at GRAPHIX_."
+    "text": "Creative thinking, strategic design and digital expertise come together at GRAPHIX_.",
+    "image": {
+     "id": "a27f0000-0000-4000-8000-000000000013",
+     "path": "art/about-wide.jpg",
+     "alt": "",
+     "width": 2400,
+     "height": 1350
+    }
+   },
+   "settings": {
+    "layout": "cover",
+    "shade": "light",
+    "focus": "right-third"
    }
   },
   {
@@ -288,7 +300,7 @@ select key, content::jsonb, content::jsonb, now() from (values
     ]
    },
    "settings": {
-    "layout": "rows",
+    "layout": "sentences",
     "background": "mist"
    }
   },
@@ -322,33 +334,50 @@ select key, content::jsonb, content::jsonb, now() from (values
     ]
    },
    "settings": {
-    "layout": "columns"
+    "layout": "rows"
    }
   },
   {
    "id": "design-create-grow",
-   "type": "features",
+   "type": "expand",
    "enabled": true,
    "data": {
     "title": "Design. Create. Grow.",
     "items": [
      {
       "title": "Design",
-      "text": "Creating distinctive visual identities and communication."
+      "text": "Creating distinctive visual identities and communication.",
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000030",
+       "path": "art/stationery.jpg",
+       "alt": "A folder, letterhead, envelope and business cards on a red table",
+       "width": 1600,
+       "height": 1200
+      }
      },
      {
       "title": "Create",
-      "text": "Building digital experiences and creative assets."
+      "text": "Building digital experiences and creative assets.",
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000025",
+       "path": "art/posts.jpg",
+       "alt": "Seven square posts in black, white and red, standing one behind the other",
+       "width": 1600,
+       "height": 1200
+      }
      },
      {
       "title": "Grow",
-      "text": "Developing marketing strategies that help businesses grow."
+      "text": "Developing marketing strategies that help businesses grow.",
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000024",
+       "path": "art/steps.jpg",
+       "alt": "Black steps rising to a white diamond on a red ground",
+       "width": 1600,
+       "height": 1600
+      }
      }
     ]
-   },
-   "settings": {
-    "layout": "rows",
-    "background": "charcoal"
    }
   },
   {
@@ -359,7 +388,7 @@ select key, content::jsonb, content::jsonb, now() from (values
     "title": "Our expertise"
    },
    "settings": {
-    "layout": "grid"
+    "layout": "wall"
    }
   },
   {
@@ -397,7 +426,6 @@ select key, content::jsonb, content::jsonb, now() from (values
     "title": "Let’s create something meaningful."
    },
    "settings": {
-    "background": "red",
     "shade": "light",
     "focus": "right-center"
    }
@@ -415,32 +443,60 @@ select key, content::jsonb, content::jsonb, now() from (values
    "enabled": true,
    "data": {
     "title": "Everything your brand needs to stand out and grow.",
-    "text": "From brand identity to digital marketing and web experiences, we bring every part of your digital presence together."
+    "text": "From brand identity to digital marketing and web experiences, we bring every part of your digital presence together.",
+    "image": {
+     "id": "a27f0000-0000-4000-8000-000000000014",
+     "path": "art/services-wide.jpg",
+     "alt": "",
+     "width": 2400,
+     "height": 1350
+    }
+   },
+   "settings": {
+    "layout": "cover",
+    "shade": "light",
+    "focus": "right-third",
+    "background": "red"
    }
   },
   {
    "id": "overview",
    "type": "services",
    "enabled": true,
-   "data": {
-    "title": "Our services"
-   },
+   "data": {},
    "settings": {
     "layout": "panels"
    }
   },
   {
    "id": "connected",
-   "type": "statement",
+   "type": "chain",
    "enabled": true,
    "data": {
     "title": "Connected capabilities",
-    "text": "Six connected services, which we can deliver individually or together."
-   },
-   "settings": {
-    "background": "mist",
-    "layout": "beside",
-    "height": "auto"
+    "text": "Six connected services, which we can deliver individually or together.",
+    "items": [
+     {
+      "title": "Branding",
+      "text": "Sets the look and the tone everything else uses."
+     },
+     {
+      "title": "Graphic Design",
+      "text": "Turns it into visuals for every format."
+     },
+     {
+      "title": "Website Development",
+      "text": "Gives those visuals a place where people can act."
+     },
+     {
+      "title": "SEO",
+      "text": "Helps people who are searching find that place."
+     },
+     {
+      "title": "Digital Marketing",
+      "text": "Brings more of the right people in, and shows what they respond to."
+     }
+    ]
    }
   },
   {
@@ -473,7 +529,7 @@ select key, content::jsonb, content::jsonb, now() from (values
     ]
    },
    "settings": {
-    "layout": "columns"
+    "layout": "steps"
    }
   },
   {
@@ -510,7 +566,6 @@ select key, content::jsonb, content::jsonb, now() from (values
     "title": "Let’s discuss your next project."
    },
    "settings": {
-    "background": "red",
     "shade": "light",
     "focus": "right-center"
    }
@@ -528,7 +583,19 @@ select key, content::jsonb, content::jsonb, now() from (values
    "enabled": true,
    "data": {
     "title": "Ideas brought to life.",
-    "text": "A selection of creative work, digital experiences and marketing projects."
+    "text": "A selection of creative work, digital experiences and marketing projects.",
+    "image": {
+     "id": "a27f0000-0000-4000-8000-000000000015",
+     "path": "art/portfolio-wide.jpg",
+     "alt": "",
+     "width": 2400,
+     "height": 1350
+    }
+   },
+   "settings": {
+    "layout": "cover",
+    "shade": "light",
+    "focus": "right-third"
    }
   },
   {
@@ -564,7 +631,20 @@ select key, content::jsonb, content::jsonb, now() from (values
    "type": "hero",
    "enabled": true,
    "data": {
-    "title": "Ideas, insights and perspectives."
+    "title": "Ideas, insights and perspectives.",
+    "image": {
+     "id": "a27f0000-0000-4000-8000-000000000016",
+     "path": "art/insights-wide.jpg",
+     "alt": "",
+     "width": 2400,
+     "height": 1350
+    }
+   },
+   "settings": {
+    "layout": "cover",
+    "shade": "light",
+    "focus": "right-third",
+    "background": "mist"
    }
   },
   {
@@ -601,10 +681,19 @@ select key, content::jsonb, content::jsonb, now() from (values
    "enabled": true,
    "data": {
     "title": "Let’s build something worth remembering.",
-    "text": "Tell us about your project, your business and what you want to achieve."
+    "text": "Tell us about your project, your business and what you want to achieve.",
+    "image": {
+     "id": "a27f0000-0000-4000-8000-000000000017",
+     "path": "art/contact-wide.jpg",
+     "alt": "",
+     "width": 2400,
+     "height": 1350
+    }
    },
    "settings": {
-    "height": "auto"
+    "layout": "cover",
+    "shade": "light",
+    "focus": "right-third"
    }
   },
   {
@@ -639,10 +728,12 @@ select key, content::jsonb, content::jsonb, now() from (values
      "service": "Required service",
      "budget": "Project budget",
      "message": "Message",
-     "choose": "Choose a service",
      "other": "Other",
      "noBudget": "Prefer not to say"
     }
+   },
+   "settings": {
+    "background": "black"
    }
   },
   {
@@ -658,9 +749,9 @@ select key, content::jsonb, content::jsonb, now() from (values
     }
    },
    "settings": {
-    "height": "auto",
-    "shade": "light",
-    "focus": "right-center"
+    "picture": false,
+    "background": "red",
+    "height": "auto"
    }
   }
  ]
@@ -829,6 +920,10 @@ select key, content::jsonb, content::jsonb, now() from (values
  "filter": "Filter by category",
  "by": "By",
  "relatedArticles": "Related articles",
+ "contents": "On this page",
+ "share": "Share this article",
+ "copy": "Copy link",
+ "copied": "Link copied",
  "client": "Client",
  "industry": "Industry",
  "overview": "Overview",
@@ -903,7 +998,7 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
    "enabled": true,
    "data": {
     "title": "Design that communicates before words do.",
-    "text": "Posters, brochures, presentations, packaging and campaign visuals, designed with a strong hierarchy and a point of view.",
+    "text": "Clear, confident visuals for print and digital.",
     "primary": {
      "label": "Start a Project",
      "href": "/contact"
@@ -911,49 +1006,134 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     "secondary": {
      "label": "All services",
      "href": "/services"
+    },
+    "image": {
+     "id": "a27f0000-0000-4000-8000-000000000018",
+     "path": "art/graphic-wide.jpg",
+     "alt": "",
+     "width": 2400,
+     "height": 1350
     }
+   },
+   "settings": {
+    "layout": "cover",
+    "shade": "light",
+    "focus": "right-third",
+    "background": "red"
    }
   },
   {
-   "id": "capabilities",
-   "type": "features",
+   "id": "introduction",
+   "type": "statement",
    "enabled": true,
    "data": {
-    "title": "Key capabilities",
+    "title": "Posters, brochures, presentations, packaging and campaign visuals, designed with a strong hierarchy and a point of view."
+   }
+  },
+  {
+   "id": "showcase",
+   "type": "gallery",
+   "enabled": true,
+   "data": {
+    "title": "What we design",
+    "text": "Shown here on our own brand, so that you see the design and nothing else.",
     "items": [
      {
-      "title": "Social media creatives"
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000025",
+       "path": "art/posts.jpg",
+       "alt": "Seven square posts in black, white and red, standing one behind the other",
+       "width": 1600,
+       "height": 1200
+      },
+      "title": "Social media creatives",
+      "text": "One look across every post."
      },
      {
-      "title": "Advertising creatives"
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000026",
+       "path": "art/poster.jpg",
+       "alt": "A lit poster in the dark with a white diamond inside a red one",
+       "width": 1200,
+       "height": 1500
+      },
+      "title": "Advertising creatives",
+      "text": "One message, large enough to stop for."
      },
      {
-      "title": "Brochures"
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000027",
+       "path": "art/brochure.jpg",
+       "alt": "A standing brochure with a red, a white and a black panel",
+       "width": 1600,
+       "height": 1200
+      },
+      "title": "Brochures",
+      "text": "Pages that lead from the headline to the detail."
      },
      {
-      "title": "Corporate presentations"
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000028",
+       "path": "art/slides.jpg",
+       "alt": "The slides of a presentation laid out in rows",
+       "width": 1600,
+       "height": 1200
+      },
+      "title": "Corporate presentations",
+      "text": "Slides that support the person speaking."
      },
      {
-      "title": "Packaging"
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000029",
+       "path": "art/packaging.jpg",
+       "alt": "A black box with a red diamond on top of a flat white and red box",
+       "width": 1200,
+       "height": 1500
+      },
+      "title": "Packaging",
+      "text": "Recognised before anyone has read a word."
      },
      {
-      "title": "Marketing materials"
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000030",
+       "path": "art/stationery.jpg",
+       "alt": "A folder, letterhead, envelope and business cards on a red table",
+       "width": 1600,
+       "height": 1200
+      },
+      "title": "Marketing materials",
+      "text": "Everything you hand over, from the folder to the business card."
      }
     ]
-   },
-   "settings": {
-    "layout": "columns"
    }
   },
   {
    "id": "benefits",
    "type": "features",
-   "enabled": false,
+   "enabled": true,
    "data": {
-    "title": "Benefits"
+    "title": "What good design does",
+    "items": [
+     {
+      "title": "Understood at a glance",
+      "text": "A clear order of headline, picture and detail tells people what matters first."
+     },
+     {
+      "title": "Recognised everywhere",
+      "text": "The same colours, type and layout on every piece, so people know it is you."
+     },
+     {
+      "title": "Right for its place",
+      "text": "A poster, a post and a box are read in different ways. Each one is designed for where it is seen."
+     },
+     {
+      "title": "Easier to continue",
+      "text": "Layouts that can be used again, so the next brochure does not start from zero."
+     }
+    ]
    },
    "settings": {
-    "layout": "rows",
+    "layout": "steps",
     "background": "mist"
    }
   },
@@ -1003,16 +1183,29 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     "title": "Related services"
    },
    "settings": {
-    "layout": "grid",
-    "background": "mist"
+    "layout": "wall"
    }
   },
   {
    "id": "faq",
    "type": "faq",
-   "enabled": false,
+   "enabled": true,
    "data": {
-    "title": "Questions and answers"
+    "title": "Questions and answers",
+    "items": [
+     {
+      "question": "What do you need from us to start?",
+      "answer": "A short description of what the design is for, who should see it and where it will be used. Your logo, brand colours, texts and pictures help, if you have them."
+     },
+     {
+      "question": "We have no brand guidelines yet. Is that a problem?",
+      "answer": "No. We can work from your logo and from what you already use, or set up a few simple rules first, so that everything fits together."
+     },
+     {
+      "question": "Do you design for print and for screens?",
+      "answer": "Yes. Brochures and packaging are prepared for print. Posts, banners and presentations are prepared for the screens they are shown on."
+     }
+    ]
    }
   },
   {
@@ -1038,7 +1231,7 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
    "enabled": true,
    "data": {
     "title": "Build a social presence people remember.",
-    "text": "We plan, create and publish content, and manage day-to-day activity across the platforms your audience uses.",
+    "text": "Content and community management that stays on-brand.",
     "primary": {
      "label": "Start a Project",
      "href": "/contact"
@@ -1046,7 +1239,119 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     "secondary": {
      "label": "All services",
      "href": "/services"
+    },
+    "image": {
+     "id": "a27f0000-0000-4000-8000-000000000019",
+     "path": "art/social-wide.jpg",
+     "alt": "",
+     "width": 2400,
+     "height": 1350
     }
+   },
+   "settings": {
+    "layout": "cover",
+    "shade": "light",
+    "focus": "right-third"
+   }
+  },
+  {
+   "id": "introduction",
+   "type": "statement",
+   "enabled": true,
+   "data": {
+    "title": "We plan, create and publish content, and manage day-to-day activity across the platforms your audience uses."
+   }
+  },
+  {
+   "id": "showcase",
+   "type": "feed",
+   "enabled": true,
+   "data": {
+    "title": "One look, post after post.",
+    "text": "Every post is different, and all of them belong together. These examples are made for our own brand.",
+    "profile": "GRAPHIX_",
+    "posts": [
+     {
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000031",
+       "path": "art/post-1.jpg",
+       "alt": "Red post with the words: Have an idea?",
+       "width": 1080,
+       "height": 1080
+      },
+      "caption": "Have an idea? Tell us about it."
+     },
+     {
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000032",
+       "path": "art/post-2.jpg",
+       "alt": "Dark post with the words: Seen. Remembered. Chosen.",
+       "width": 1080,
+       "height": 1080
+      },
+      "caption": "Three words we keep in mind for every brand."
+     },
+     {
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000033",
+       "path": "art/post-3.jpg",
+       "alt": "White post with a black and a red diamond and the words: Ideas brought to life.",
+       "width": 1080,
+       "height": 1080
+      },
+      "caption": "From a first sketch to something people can hold, click or share."
+     },
+     {
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000034",
+       "path": "art/post-4.jpg",
+       "alt": "Light post with four red diamonds on a line and the words: Discover, Strategize, Create, Grow",
+       "width": 1080,
+       "height": 1080
+      },
+      "caption": "Discover, Strategize, Create, Grow. How we work on every project."
+     },
+     {
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000035",
+       "path": "art/post-5.jpg",
+       "alt": "Black post with the words: Distinctive ideas, not trends for their own sake.",
+       "width": 1080,
+       "height": 1080
+      },
+      "caption": "One of the five values we work by."
+     },
+     {
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000036",
+       "path": "art/post-6.jpg",
+       "alt": "The GRAPHIX_ logo in front of a pattern of red and black diamonds",
+       "width": 1080,
+       "height": 1080
+      },
+      "caption": "Our symbol, repeated until it becomes a pattern."
+     },
+     {
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000037",
+       "path": "art/post-7.jpg",
+       "alt": "Red post with a white diamond taken out of a black block",
+       "width": 1080,
+       "height": 1080
+      },
+      "caption": "An identity is already in the business. We take it out and make it visible."
+     },
+     {
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000038",
+       "path": "art/post-8.jpg",
+       "alt": "White post with a red diamond among white ones and the words: Be found by the people looking for you.",
+       "width": 1080,
+       "height": 1080
+      },
+      "caption": "What good SEO comes down to."
+     }
+    ]
    }
   },
   {
@@ -1077,18 +1382,36 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     ]
    },
    "settings": {
-    "layout": "columns"
+    "layout": "list"
    }
   },
   {
    "id": "benefits",
    "type": "features",
-   "enabled": false,
+   "enabled": true,
    "data": {
-    "title": "Benefits"
+    "title": "What steady content does",
+    "items": [
+     {
+      "title": "A steady presence",
+      "text": "Posts are planned ahead, so your channels stay active in busy weeks too."
+     },
+     {
+      "title": "One voice",
+      "text": "Captions, pictures and replies sound like they come from the same company."
+     },
+     {
+      "title": "Closer to your audience",
+      "text": "Comments and messages get an answer, and what people ask shapes what comes next."
+     },
+     {
+      "title": "Clear reports",
+      "text": "You see what was published, how people reacted and what we change next."
+     }
+    ]
    },
    "settings": {
-    "layout": "rows",
+    "layout": "steps",
     "background": "mist"
    }
   },
@@ -1138,16 +1461,33 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     "title": "Related services"
    },
    "settings": {
-    "layout": "grid",
-    "background": "mist"
+    "layout": "wall"
    }
   },
   {
    "id": "faq",
    "type": "faq",
-   "enabled": false,
+   "enabled": true,
    "data": {
-    "title": "Questions and answers"
+    "title": "Questions and answers",
+    "items": [
+     {
+      "question": "Which platforms should we be on?",
+      "answer": "The ones your customers use. That is often one or two done well, rather than all of them. We decide this together at the start."
+     },
+     {
+      "question": "Do we see posts before they go out?",
+      "answer": "Yes. You see the content plan and can comment on every post before it is published."
+     },
+     {
+      "question": "Who answers comments and messages?",
+      "answer": "Whatever suits you. We can answer in your brand’s voice and pass on anything that needs your team."
+     },
+     {
+      "question": "Can you use our own photos and videos?",
+      "answer": "Yes, please. Your people, products and places show what no stock photo can."
+     }
+    ]
    }
   },
   {
@@ -1173,7 +1513,7 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
    "enabled": true,
    "data": {
     "title": "Turn attention into measurable action.",
-    "text": "Search and social advertising set up, managed and optimised against the outcomes that matter to your business.",
+    "text": "Paid campaigns managed for measurable results.",
     "primary": {
      "label": "Start a Project",
      "href": "/contact"
@@ -1181,7 +1521,82 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     "secondary": {
      "label": "All services",
      "href": "/services"
+    },
+    "image": {
+     "id": "a27f0000-0000-4000-8000-000000000020",
+     "path": "art/ppc-wide.jpg",
+     "alt": "",
+     "width": 2400,
+     "height": 1350
     }
+   },
+   "settings": {
+    "layout": "cover",
+    "shade": "light",
+    "focus": "right-third",
+    "background": "mist"
+   }
+  },
+  {
+   "id": "introduction",
+   "type": "statement",
+   "enabled": true,
+   "data": {
+    "title": "Search and social advertising set up, managed and optimised against the outcomes that matter to your business."
+   }
+  },
+  {
+   "id": "showcase",
+   "type": "campaign",
+   "enabled": true,
+   "data": {
+    "title": "Where should the budget go?",
+    "text": "Some campaigns make people notice you. Others reach them when they are ready to act. Move the line and see how the plan changes.",
+    "start": "Attention",
+    "end": "Action",
+    "slider": "Move between attention and action",
+    "budget": "How the budget is split",
+    "channels": [
+     {
+      "title": "Video",
+      "from": 45,
+      "to": 5
+     },
+     {
+      "title": "Social",
+      "from": 35,
+      "to": 20
+     },
+     {
+      "title": "Search",
+      "from": 15,
+      "to": 50
+     },
+     {
+      "title": "Remarketing",
+      "from": 5,
+      "to": 25
+     }
+    ],
+    "result": "What you get more of",
+    "results": [
+     {
+      "title": "Reach",
+      "from": 95,
+      "to": 25
+     },
+     {
+      "title": "Clicks",
+      "from": 50,
+      "to": 70
+     },
+     {
+      "title": "Enquiries",
+      "from": 15,
+      "to": 80
+     }
+    ],
+    "note": "An illustration with sample values, not data from a real campaign."
    }
   },
   {
@@ -1212,18 +1627,36 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     ]
    },
    "settings": {
-    "layout": "columns"
+    "layout": "list"
    }
   },
   {
    "id": "benefits",
    "type": "features",
-   "enabled": false,
+   "enabled": true,
    "data": {
-    "title": "Benefits"
+    "title": "What well-managed ads do",
+    "items": [
+     {
+      "title": "Seen at the right moment",
+      "text": "Search ads appear when someone is already looking for what you offer."
+     },
+     {
+      "title": "Spending under control",
+      "text": "You set the budget. It can be raised, lowered or paused at any time."
+     },
+     {
+      "title": "Results you can trace",
+      "text": "Conversion tracking shows which ads lead to calls, forms and sales."
+     },
+     {
+      "title": "Better with every test",
+      "text": "Ads, audiences and landing pages are compared, and the budget follows what works."
+     }
+    ]
    },
    "settings": {
-    "layout": "rows",
+    "layout": "steps",
     "background": "mist"
    }
   },
@@ -1273,16 +1706,29 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     "title": "Related services"
    },
    "settings": {
-    "layout": "grid",
-    "background": "mist"
+    "layout": "wall"
    }
   },
   {
    "id": "faq",
    "type": "faq",
-   "enabled": false,
+   "enabled": true,
    "data": {
-    "title": "Questions and answers"
+    "title": "Questions and answers",
+    "items": [
+     {
+      "question": "How much should we spend?",
+      "answer": "That depends on your market, on what a new customer is worth to you and on how fast you want to learn. We suggest a starting budget once we know your goals."
+     },
+     {
+      "question": "Google Ads or Meta Ads?",
+      "answer": "Google Ads reach people who are searching for something. Meta Ads reach people by their interests, before they search. Many businesses need both, in different shares."
+     },
+     {
+      "question": "How soon will we see results?",
+      "answer": "Ads can bring visits as soon as they run. It takes longer to learn which ads and audiences bring customers, so the beginning is for testing."
+     }
+    ]
    }
   },
   {
@@ -1308,7 +1754,7 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
    "enabled": true,
    "data": {
     "title": "Create an identity that stands apart.",
-    "text": "Brand strategy, identity systems and guidelines that give your business a consistent, recognisable presence.",
+    "text": "Identities that are distinctive and easy to apply.",
     "primary": {
      "label": "Start a Project",
      "href": "/contact"
@@ -1316,7 +1762,84 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     "secondary": {
      "label": "All services",
      "href": "/services"
+    },
+    "image": {
+     "id": "a27f0000-0000-4000-8000-000000000021",
+     "path": "art/branding-wide.jpg",
+     "alt": "",
+     "width": 2400,
+     "height": 1350
     }
+   },
+   "settings": {
+    "layout": "cover",
+    "shade": "light",
+    "focus": "right-third",
+    "background": "red"
+   }
+  },
+  {
+   "id": "introduction",
+   "type": "statement",
+   "enabled": true,
+   "data": {
+    "title": "Brand strategy, identity systems and guidelines that give your business a consistent, recognisable presence."
+   }
+  },
+  {
+   "id": "showcase",
+   "type": "identity",
+   "enabled": true,
+   "data": {
+    "title": "One identity, everywhere.",
+    "text": "Logo, symbol, typeface, pattern and voice follow the same few rules. This one is ours.",
+    "colours": {
+     "red": "Red",
+     "black": "Black",
+     "white": "White"
+    },
+    "pick": "Show it in",
+    "parts": {
+     "logo": "Logo",
+     "symbol": "Symbol",
+     "typeface": "Typeface",
+     "pattern": "Pattern",
+     "voice": "Tone of voice"
+    },
+    "typeface": "Manrope",
+    "voice": "Seen, remembered and chosen.",
+    "images": [
+     {
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000029",
+       "path": "art/packaging.jpg",
+       "alt": "A black box with a red diamond on top of a flat white and red box",
+       "width": 1200,
+       "height": 1500
+      },
+      "caption": "On packaging"
+     },
+     {
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000030",
+       "path": "art/stationery.jpg",
+       "alt": "A folder, letterhead, envelope and business cards on a red table",
+       "width": 1600,
+       "height": 1200
+      },
+      "caption": "On paper"
+     },
+     {
+      "image": {
+       "id": "a27f0000-0000-4000-8000-000000000026",
+       "path": "art/poster.jpg",
+       "alt": "A lit poster in the dark with a white diamond inside a red one",
+       "width": 1200,
+       "height": 1500
+      },
+      "caption": "On the street"
+     }
+    ]
    }
   },
   {
@@ -1347,18 +1870,36 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     ]
    },
    "settings": {
-    "layout": "columns"
+    "layout": "list"
    }
   },
   {
    "id": "benefits",
    "type": "features",
-   "enabled": false,
+   "enabled": true,
    "data": {
-    "title": "Benefits"
+    "title": "What a clear brand does",
+    "items": [
+     {
+      "title": "Easy to recognise",
+      "text": "A few strong choices, repeated everywhere, stay in people’s minds."
+     },
+     {
+      "title": "Easier decisions",
+      "text": "Written rules for logo, colour and language settle questions before they come up."
+     },
+     {
+      "title": "The same everywhere",
+      "text": "Website, packaging, posts and documents look like they come from one company."
+     },
+     {
+      "title": "Room to grow",
+      "text": "A system of parts that also fits new products, places and campaigns."
+     }
+    ]
    },
    "settings": {
-    "layout": "rows",
+    "layout": "steps",
     "background": "mist"
    }
   },
@@ -1408,16 +1949,33 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     "title": "Related services"
    },
    "settings": {
-    "layout": "grid",
-    "background": "mist"
+    "layout": "wall"
    }
   },
   {
    "id": "faq",
    "type": "faq",
-   "enabled": false,
+   "enabled": true,
    "data": {
-    "title": "Questions and answers"
+    "title": "Questions and answers",
+    "items": [
+     {
+      "question": "What is the difference between a logo and a brand identity?",
+      "answer": "The logo is one part. The identity also covers colours, typefaces, pictures, layout and language, and how they work together."
+     },
+     {
+      "question": "Can you refresh our brand without starting over?",
+      "answer": "Yes. We first look at what people already recognise, keep that, and improve what gets in the way."
+     },
+     {
+      "question": "What do we get at the end?",
+      "answer": "The logo in the formats you need, and guidelines that show how to use it. What else belongs in the package, such as stationery or templates, is agreed at the start."
+     },
+     {
+      "question": "Do you also put the new brand to use?",
+      "answer": "Yes. We also design websites, posts, packaging and print, so the new brand can appear everywhere at the same time."
+     }
+    ]
    }
   },
   {
@@ -1443,7 +2001,7 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
    "enabled": true,
    "data": {
     "title": "Be found by the people looking for you.",
-    "text": "Technical, on-page, off-page and local SEO, with a content plan that answers what your customers are searching for.",
+    "text": "Search visibility built on technical health and useful content.",
     "primary": {
      "label": "Start a Project",
      "href": "/contact"
@@ -1451,50 +2009,99 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     "secondary": {
      "label": "All services",
      "href": "/services"
+    },
+    "image": {
+     "id": "a27f0000-0000-4000-8000-000000000022",
+     "path": "art/seo-wide.jpg",
+     "alt": "",
+     "width": 2400,
+     "height": 1350
     }
+   },
+   "settings": {
+    "layout": "cover",
+    "shade": "light",
+    "focus": "right-third"
    }
   },
   {
-   "id": "capabilities",
-   "type": "features",
+   "id": "introduction",
+   "type": "statement",
    "enabled": true,
    "data": {
-    "title": "Key capabilities",
+    "title": "Technical, on-page, off-page and local SEO, with a content plan that answers what your customers are searching for."
+   }
+  },
+  {
+   "id": "showcase",
+   "type": "search",
+   "enabled": true,
+   "data": {
+    "title": "What moves a page up",
+    "text": "Many small improvements add up. These are the six areas we work on.",
+    "query": "creative and digital marketing agency",
+    "result": {
+     "title": "GRAPHIX_ | Creative & Digital Marketing Agency",
+     "address": "gra-phix.in",
+     "text": "We design brands, graphics, websites and campaigns that are built to be seen."
+    },
     "items": [
      {
-      "title": "Technical SEO"
+      "title": "Technical SEO",
+      "text": "Search engines can reach, read and index every important page."
      },
      {
-      "title": "On-page SEO"
+      "title": "On-page SEO",
+      "text": "Titles, headings and text say clearly what a page is about."
      },
      {
-      "title": "Off-page SEO"
+      "title": "Off-page SEO",
+      "text": "Other websites link to yours, because there is something worth linking to."
      },
      {
-      "title": "Local SEO"
+      "title": "Local SEO",
+      "text": "People nearby find you on maps and in searches that name a place."
      },
      {
-      "title": "Keyword strategy"
+      "title": "Keyword strategy",
+      "text": "We find out which words your customers use, and which of them matter."
      },
      {
-      "title": "Content optimisation"
+      "title": "Content optimisation",
+      "text": "Pages you already have become clearer, more useful and up to date."
      }
-    ]
-   },
-   "settings": {
-    "layout": "columns"
+    ],
+    "note": "An illustration. It does not show a real search result."
    }
   },
   {
    "id": "benefits",
    "type": "features",
-   "enabled": false,
+   "enabled": true,
    "data": {
-    "title": "Benefits"
+    "title": "What good search work does",
+    "items": [
+     {
+      "title": "Found when it matters",
+      "text": "Your pages answer the questions people type in before they buy."
+     },
+     {
+      "title": "Visits that last",
+      "text": "A useful page can keep bringing people in long after it was written."
+     },
+     {
+      "title": "A better website",
+      "text": "What helps search engines, such as speed, structure and clear text, helps visitors too."
+     },
+     {
+      "title": "Closer to your customers",
+      "text": "Search terms show what people want and the words they use for it."
+     }
+    ]
    },
    "settings": {
-    "layout": "rows",
-    "background": "mist"
+    "layout": "steps",
+    "background": "white"
    }
   },
   {
@@ -1543,16 +2150,33 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     "title": "Related services"
    },
    "settings": {
-    "layout": "grid",
-    "background": "mist"
+    "layout": "wall"
    }
   },
   {
    "id": "faq",
    "type": "faq",
-   "enabled": false,
+   "enabled": true,
    "data": {
-    "title": "Questions and answers"
+    "title": "Questions and answers",
+    "items": [
+     {
+      "question": "How long does SEO take?",
+      "answer": "Longer than ads. Search engines need time to find and judge changes, and competitors do not stand still. Technical fixes often show an effect earlier than new content."
+     },
+     {
+      "question": "Can you promise the first place on Google?",
+      "answer": "No, and nobody can. Search engines decide that themselves. What we can do is give them, and your visitors, good reasons to choose your pages."
+     },
+     {
+      "question": "Do we need SEO if we already run ads?",
+      "answer": "The two work well together. Ads bring visits for as long as you pay for them. Good pages can keep bringing visits, and ads show which search terms are worth the effort."
+     },
+     {
+      "question": "What is local SEO?",
+      "answer": "It helps people nearby find you, for example on maps and in searches that name a place. It matters if customers come to you or if you serve a certain area."
+     }
+    ]
    }
   },
   {
@@ -1578,7 +2202,7 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
    "enabled": true,
    "data": {
     "title": "Digital experiences built to perform.",
-    "text": "Business sites, corporate sites, e-commerce stores and custom web applications, built with modern, maintainable technology.",
+    "text": "Fast, accessible websites built to be found and to convert.",
     "primary": {
      "label": "Start a Project",
      "href": "/contact"
@@ -1586,6 +2210,51 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     "secondary": {
      "label": "All services",
      "href": "/services"
+    },
+    "image": {
+     "id": "a27f0000-0000-4000-8000-000000000023",
+     "path": "art/web-wide.jpg",
+     "alt": "",
+     "width": 2400,
+     "height": 1350
+    }
+   },
+   "settings": {
+    "layout": "cover",
+    "shade": "light",
+    "focus": "right-third",
+    "background": "mist"
+   }
+  },
+  {
+   "id": "introduction",
+   "type": "statement",
+   "enabled": true,
+   "data": {
+    "title": "Business sites, corporate sites, e-commerce stores and custom web applications, built with modern, maintainable technology."
+   }
+  },
+  {
+   "id": "showcase",
+   "type": "devices",
+   "enabled": true,
+   "data": {
+    "title": "At home on every screen",
+    "text": "The same content, laid out for the screen it is seen on. This is the website you are looking at.",
+    "address": "gra-phix.in",
+    "desktop": {
+     "id": "a27f0000-0000-4000-8000-000000000039",
+     "path": "art/site-wide.jpg",
+     "alt": "The Services page of this website from top to bottom on a wide screen",
+     "width": 1800,
+     "height": 7088
+    },
+    "phone": {
+     "id": "a27f0000-0000-4000-8000-000000000040",
+     "path": "art/site-phone.jpg",
+     "alt": "The Services page of this website from top to bottom on a phone",
+     "width": 780,
+     "height": 12428
     }
    }
   },
@@ -1617,18 +2286,36 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     ]
    },
    "settings": {
-    "layout": "columns"
+    "layout": "list"
    }
   },
   {
    "id": "benefits",
    "type": "features",
-   "enabled": false,
+   "enabled": true,
    "data": {
-    "title": "Benefits"
+    "title": "What a well-built website does",
+    "items": [
+     {
+      "title": "Quick to load",
+      "text": "Light pages and well-prepared pictures, so nobody leaves before the page is there."
+     },
+     {
+      "title": "Easy to use",
+      "text": "Clear structure, readable contrast and controls that also work without a mouse."
+     },
+     {
+      "title": "Ready to be found",
+      "text": "Clean code and a sensible order give search engines what they need."
+     },
+     {
+      "title": "Built to change",
+      "text": "Texts, pictures and pages can be updated as your business moves on."
+     }
+    ]
    },
    "settings": {
-    "layout": "rows",
+    "layout": "steps",
     "background": "mist"
    }
   },
@@ -1678,16 +2365,33 @@ select 'service-page/' || s.id, seed.content::jsonb, seed.content::jsonb, now() 
     "title": "Related services"
    },
    "settings": {
-    "layout": "grid",
-    "background": "mist"
+    "layout": "wall"
    }
   },
   {
    "id": "faq",
    "type": "faq",
-   "enabled": false,
+   "enabled": true,
    "data": {
-    "title": "Questions and answers"
+    "title": "Questions and answers",
+    "items": [
+     {
+      "question": "What do you need from us to start?",
+      "answer": "Your goals, examples of websites you like and, if you have them, your logo, texts and pictures. We help with whatever is missing."
+     },
+     {
+      "question": "Can we update the website ourselves?",
+      "answer": "Yes, if you want to. We can set it up so that texts, pictures and pages can be changed without touching code."
+     },
+     {
+      "question": "Can you rebuild our current website?",
+      "answer": "Yes. We look at what works and what does not, and make sure that existing addresses keep working, so that you do not lose visitors from search engines."
+     },
+     {
+      "question": "Will it work on phones?",
+      "answer": "Yes. Every layout is designed for small screens too, not just made narrower."
+     }
+    ]
    }
   },
   {

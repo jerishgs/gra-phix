@@ -31,10 +31,13 @@ function design<const E extends Fields = Record<never, Field>>(look: Look = {}, 
 // For a picture that lies behind the text.
 const backdrop = {
   shade: { kind: 'select', label: 'Shade over the picture', options: { strong: 'Strong, for photos', light: 'Light, only behind the text', none: 'None' }, help: 'Keeps the text readable.' },
-  focus: { kind: 'select', label: 'Part of the picture to keep in view', options: { center: 'Centre', left: 'Left edge', 'left-center': 'Left of the centre', 'right-center': 'Right of the centre', right: 'Right edge' }, help: 'Narrow screens cut off the sides.' },
+  focus: { kind: 'select', label: 'Part of the picture to keep in view', options: { center: 'Centre', left: 'Left edge', 'left-center': 'Left of the centre', 'right-center': 'Right of the centre', 'right-third': 'Right third, with the text beside it', right: 'Right edge' }, help: 'Narrow screens cut off the sides.' },
 } as const;
 
 const STEPS = { kind: 'list', label: 'Steps', item: 'Step', max: 8, required: true, of: { title: { kind: 'text', label: 'Step name', max: 60, required: true }, text: { ...text, max: 300 } } } as const;
+
+// Something that changes from one end of a slider to the other.
+const SHIFT = { title: { kind: 'text', label: 'Name', max: 40, required: true }, from: { kind: 'number', label: 'At the left end', min: 0, max: 100 }, to: { kind: 'number', label: 'At the right end', min: 0, max: 100 } } as const;
 
 // "source" is the admin page that holds what a section shows, when that is not the section itself.
 const from = (href: string, label: string) => ({ href: `/admin/${href}`, label });
@@ -114,7 +117,7 @@ export const BLOCKS = {
     source: from('services', 'Edit services'),
     fields: { label, title, text, link },
     settings: design({}, {
-      layout: { kind: 'select', label: 'Layout', options: { list: 'Interactive list', stage: 'Full-screen pictures beside the list', panels: 'Alternating panels', grid: 'Grid' } },
+      layout: { kind: 'select', label: 'Layout', options: { list: 'Interactive list', stage: 'Full-screen pictures beside the list', panels: 'One screen per service', wall: 'Picture wall', grid: 'Grid' }, help: '“One screen per service” shows the opening picture and background of each service’s own page.' },
     }),
   },
   process: {
@@ -136,8 +139,124 @@ export const BLOCKS = {
       link,
     },
     settings: design({}, {
-      layout: { kind: 'select', label: 'Layout', options: { columns: 'Columns', rows: 'Large rows' } },
+      layout: { kind: 'select', label: 'Layout', options: { columns: 'Columns', rows: 'Large rows', steps: 'Stepped rows', sentences: 'Large sentences', list: 'Large list beside the headline' } },
     }),
+  },
+  expand: {
+    name: 'Expanding pictures',
+    about: 'Up to four pictures side by side. The one a visitor points at or taps opens up.',
+    fields: {
+      label,
+      title,
+      text,
+      items: {
+        kind: 'list', label: 'Pictures', item: 'Picture', max: 4, required: true,
+        of: { title: { kind: 'text', label: 'Word on the picture', max: 40, required: true }, text: { ...text, max: 200 }, image: { kind: 'image', label: 'Image', required: true }, link },
+      },
+    },
+    settings: design({ background: 'charcoal' }),
+  },
+  chain: {
+    name: 'Connected points',
+    about: 'Diamonds that join up while the visitor scrolls, to show how services work together.',
+    fields: {
+      label,
+      title,
+      text,
+      items: { kind: 'list', label: 'Points', item: 'Point', max: 6, required: true, of: { title: { kind: 'text', label: 'Name', max: 40, required: true }, text: { ...text, max: 160 } }, help: 'From left to right. Two to six.' },
+      link,
+    },
+    settings: design({ background: 'mist' }),
+  },
+  gallery: {
+    name: 'Moving gallery',
+    about: 'Pictures that pass by sideways while the visitor scrolls.',
+    fields: {
+      label,
+      title,
+      text,
+      items: { kind: 'list', label: 'Pictures', item: 'Picture', max: 12, required: true, of: { image: { kind: 'image', label: 'Image', required: true }, title: { kind: 'text', label: 'Title', max: 60 }, text: { ...text, max: 160 } } },
+    },
+    settings: design(),
+  },
+  feed: {
+    name: 'Social feed',
+    about: 'A phone with your posts, between two moving walls of the same posts.',
+    fields: {
+      label,
+      title,
+      text,
+      profile: { kind: 'text', label: 'Profile name', max: 40, required: true },
+      posts: { kind: 'list', label: 'Posts', item: 'Post', max: 12, required: true, of: { image: { kind: 'image', label: 'Image', required: true, help: 'Best as a square.' }, caption: { ...text, label: 'Caption', max: 200 } } },
+    },
+    settings: design({ background: 'black' }),
+  },
+  campaign: {
+    name: 'Campaign illustration',
+    about: 'A slider that shifts a sample budget from one goal to another.',
+    fields: {
+      label,
+      title,
+      text,
+      start: { kind: 'text', label: 'Word at the left end', max: 24, required: true },
+      end: { kind: 'text', label: 'Word at the right end', max: 24, required: true },
+      slider: { kind: 'text', label: 'What the slider is for', max: 80, required: true, help: 'Shown next to it, and read out by screen readers.' },
+      budget: { kind: 'text', label: 'Heading above the budget', max: 60, required: true },
+      channels: { kind: 'list', label: 'Budget', item: 'Channel', max: 6, required: true, of: SHIFT, help: 'In percent. Each side should add up to 100.' },
+      result: { kind: 'text', label: 'Heading above the results', max: 60, required: true },
+      results: { kind: 'list', label: 'Results', item: 'Result', max: 4, required: true, of: SHIFT, help: 'Shown as bars without a figure. 100 is the full width.' },
+      note: { kind: 'text', label: 'Note under the illustration', max: 200, required: true, help: 'Must say that this is not data from a real campaign.' },
+    },
+    settings: design(),
+  },
+  identity: {
+    name: 'Identity board',
+    about: 'Logo, symbol, typeface and applications of one brand, in the colour a visitor picks.',
+    fields: {
+      label,
+      title,
+      text,
+      colours: { kind: 'group', label: 'Names of the colours', of: { red: { kind: 'text', label: 'Red', max: 30, required: true }, black: { kind: 'text', label: 'Black', max: 30, required: true }, white: { kind: 'text', label: 'White', max: 30, required: true } } },
+      pick: { kind: 'text', label: 'What the colour buttons do', max: 60, required: true },
+      parts: {
+        kind: 'group',
+        label: 'Captions',
+        of: { logo: { kind: 'text', label: 'Logo', max: 60 }, symbol: { kind: 'text', label: 'Symbol', max: 60 }, typeface: { kind: 'text', label: 'Typeface', max: 60 }, pattern: { kind: 'text', label: 'Pattern', max: 60 }, voice: { kind: 'text', label: 'Tone of voice', max: 60 } },
+      },
+      typeface: { kind: 'text', label: 'Name of the typeface', max: 30, required: true, help: 'Always written in the typeface of this website.' },
+      voice: { kind: 'text', label: 'A sentence in the brand’s voice', max: 80, required: true },
+      images: { kind: 'list', label: 'The brand in use', item: 'Picture', max: 4, of: { image: { kind: 'image', label: 'Image', required: true }, caption: { kind: 'text', label: 'Caption', max: 60 } } },
+    },
+    settings: design({ background: 'white' }),
+  },
+  search: {
+    name: 'Search illustration',
+    about: 'A search page on which one result climbs to the top while the points beside it go by.',
+    fields: {
+      label,
+      title,
+      text,
+      query: { kind: 'text', label: 'What is searched for', max: 60, required: true },
+      result: { kind: 'group', label: 'The result that climbs', of: { title: { kind: 'text', label: 'Title', max: 70, required: true }, address: { kind: 'text', label: 'Address', max: 60, required: true }, text: { kind: 'text', label: 'Description', max: 120, required: true } } },
+      items: { kind: 'list', label: 'Points', item: 'Point', max: 8, required: true, of: { title: { kind: 'text', label: 'Point', max: 60, required: true }, text: { ...text, max: 240 } } },
+      note: { kind: 'text', label: 'Note under the illustration', max: 200, help: 'For example that it does not show a real search.' },
+    },
+    settings: design({ background: 'mist' }),
+  },
+  devices: {
+    name: 'Browser and phone',
+    about: 'Long pictures of a website that move inside a browser window and a phone.',
+    fields: {
+      label,
+      title,
+      text,
+      link,
+      address: { kind: 'text', label: 'Address in the browser window', max: 60 },
+      desktop: { kind: 'image', label: 'Website on a wide screen', required: true, help: 'A picture of the whole page, from top to bottom.' },
+      phone: { kind: 'image', label: 'Website on a phone', help: 'A picture of the whole page, from top to bottom.' },
+      caption: { kind: 'text', label: 'Caption', max: 160 },
+    },
+    settings: design({ background: 'black' }),
   },
   clients: {
     name: 'Client logos',
@@ -148,7 +267,7 @@ export const BLOCKS = {
   },
   insights: {
     name: 'Articles',
-    about: 'Published articles from Insights.',
+    about: 'Published articles from Insights, the newest one first and largest.',
     source: from('posts', 'Edit articles'),
     fields: { label, title, text, link, empty: { kind: 'richtext', label: 'Message when there are no articles', max: 600 } },
     settings: design({}, {
@@ -167,7 +286,7 @@ export const BLOCKS = {
     about: 'Closing invitation. Anything left empty uses the site-wide call to action.',
     source: from('content/global/cta', 'Edit the site-wide text'),
     fields: { title, text, link, image: { kind: 'image', label: 'Picture behind the text' } },
-    settings: design({ background: 'black', height: 'screen' }, backdrop),
+    settings: design({ background: 'black', height: 'screen' }, { picture: { kind: 'toggle', label: 'Show a picture behind the text', default: true }, ...backdrop }),
   },
   faq: {
     name: 'Questions and answers',
@@ -181,13 +300,13 @@ export const BLOCKS = {
   },
   text: {
     name: 'Long text',
-    about: 'Formatted text, for example a privacy policy.',
+    about: 'Formatted text, for example a privacy policy. With two or more headings it gets a list of contents.',
     fields: { title, body: { kind: 'richtext', label: 'Text', required: true } },
     settings: design(),
   },
   contact: {
     name: 'Contact details and form',
-    about: 'Contact details from Site settings, next to the enquiry form.',
+    about: 'Contact details from Site settings, next to the enquiry form. Its services are the published ones.',
     source: from('content/global/contact', 'Edit the contact details'),
     fields: {
       title,
@@ -207,7 +326,6 @@ export const BLOCKS = {
           service: { kind: 'text', label: 'Required service', max: 60, required: true },
           budget: { kind: 'text', label: 'Project budget', max: 60, required: true },
           message: { kind: 'text', label: 'Message', max: 60, required: true },
-          choose: { kind: 'text', label: 'Text shown before a service is chosen', max: 60, required: true },
           other: { kind: 'text', label: 'Choice for any other service', max: 60, required: true },
           noBudget: { kind: 'text', label: 'Choice for no stated budget', max: 60, required: true },
         },
@@ -218,6 +336,15 @@ export const BLOCKS = {
 } as const satisfies Record<string, { name: string; about: string; source?: { href: string; label: string }; fields: Fields; settings: Fields }>;
 
 export type BlockType = keyof typeof BLOCKS;
+
+// The order in which the dashboard offers them.
+export const BLOCK_GROUPS: Record<string, BlockType[]> = {
+  'Text': ['hero', 'statement', 'features', 'process', 'faq', 'text'],
+  'Pictures and video': ['split', 'image', 'gallery', 'expand', 'video'],
+  'From the rest of the dashboard': ['services', 'projects', 'insights', 'stats', 'clients', 'testimonials'],
+  'Scenes that show a service': ['feed', 'campaign', 'identity', 'search', 'devices', 'chain'],
+  'Contact': ['cta', 'contact'],
+};
 type BlockOfType<T extends BlockType> = {
   id: string;
   type: T;

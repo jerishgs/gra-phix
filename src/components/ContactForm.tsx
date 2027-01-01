@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent } from 'react';
 import type { Block } from '@/cms/blocks';
+import { LIMITS } from '@/lib/validate';
 
 type Props = Pick<Block<'contact'>['data'], 'labels' | 'submit' | 'success'> & { services: string[]; budgets: string[] };
 type Errors = Record<string, string>;
@@ -13,6 +14,7 @@ export default function ContactForm({ labels, submit, success, services, budgets
   const formRef = useRef<HTMLFormElement>(null);
   const [status, setStatus] = useState<{ kind: 'idle' | 'sending' | 'ok' | 'error'; message?: string }>({ kind: 'idle' });
   const [errors, setErrors] = useState<Errors>({});
+  const [refused, setRefused] = useState(0);
 
   useEffect(() => {
     opened.current = performance.now();
@@ -20,8 +22,9 @@ export default function ContactForm({ labels, submit, success, services, budgets
 
   // Takes keyboard and screen-reader users straight to the first field that needs attention.
   useEffect(() => {
-    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-  }, [errors]);
+    const first = refused ? formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]') : null;
+    (first?.querySelector('input') ?? first)?.focus();
+  }, [refused]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,57 +45,78 @@ export default function ContactForm({ labels, submit, success, services, budgets
       } else {
         setErrors(json.errors ?? {});
         setStatus({ kind: 'error', message: json.message ?? FAILED });
+        setRefused((n) => n + 1);
       }
     } catch {
       setStatus({ kind: 'error', message: 'Network error. Please check your connection and try again.' });
     }
   }
 
+  // A mark goes away as soon as its field is changed, and with the last one the message.
+  function onChange(event: FormEvent<HTMLFormElement>) {
+    const { name } = event.target as HTMLInputElement;
+    if (!errors[name]) return;
+    const rest = Object.fromEntries(Object.entries(errors).filter(([field]) => field !== name));
+    setErrors(rest);
+    if (!Object.keys(rest).length) setStatus({ kind: 'idle' });
+  }
+
+  // "post": if the script should ever fail to load, the browser does not write the answers into the address.
   return (
-    <form ref={formRef} onSubmit={onSubmit} noValidate className="grid gap-x-8 gap-y-7 text-left md:grid-cols-2">
+    <form ref={formRef} method="post" onSubmit={onSubmit} onChange={onChange} noValidate className="enquiry">
       {/* Honeypot: hidden from people and screen readers, filled in by many bots. */}
       <div className="absolute -left-[9999px]" aria-hidden="true">
         <input name="subject" tabIndex={-1} autoComplete="off" />
       </div>
-      <Input name="name" label={labels.name} error={errors.name} required autoComplete="name" />
+      <Input name="name" label={labels.name} error={errors.name} required wide autoComplete="name" />
       <Input name="email" label={labels.email} error={errors.email} required type="email" autoComplete="email" />
       <Input name="phone" label={labels.phone} error={errors.phone} required type="tel" autoComplete="tel" />
       <Input name="company" label={labels.company} error={errors.company} autoComplete="organization" />
       <Input name="website" label={labels.website} error={errors.website} inputMode="url" autoComplete="url" />
-      <Input name="service" label={labels.service} error={errors.service} required options={[['', labels.choose], ...[...services, labels.other].map((s): [string, string] => [s, s])]} />
-      <Input name="budget" label={labels.budget} error={errors.budget} options={[['', labels.noBudget], ...budgets.map((b): [string, string] => [b, b])]} />
-      <Input name="message" label={labels.message} error={errors.message} required multiline />
-      <div className="flex flex-wrap items-center gap-6 md:col-span-2">
-        <button type="submit" disabled={status.kind === 'sending'} className="btn disabled:opacity-60">{submit}</button>
-        <p role="status" className={status.kind === 'error' ? 'font-semibold text-accent-text' : 'font-semibold'}>{status.message}</p>
+      <Choice name="service" label={labels.service} error={errors.service} required options={[...services, labels.other].map((s) => [s, s])} />
+      <Choice name="budget" label={labels.budget} error={errors.budget} options={[...budgets.map((b): [string, string] => [b, b]), ['', labels.noBudget]]} />
+      <Input name="message" label={labels.message} error={errors.message} required wide multiline />
+      <div className="enquiry-end">
+        <p role="status" data-kind={status.kind}>{status.message}</p>
+        <button type="submit" disabled={status.kind === 'sending'} className="btn">{submit}</button>
       </div>
     </form>
   );
 }
 
-type InputProps = Omit<ComponentProps<'input'>, 'name'> & { name: string; label: string; error?: string; options?: [string, string][]; multiline?: boolean };
+const Required = () => <span className="text-accent-text"> *</span>;
+const Problem = ({ id, text }: { id: string; text: string }) => <p id={id} className="field-error">{text}</p>;
 
-function Input({ name, label, error, options, multiline, ...props }: InputProps) {
+type InputProps = Omit<ComponentProps<'input'>, 'name'> & { name: keyof typeof LIMITS; label: string; error?: string; wide?: boolean; multiline?: boolean };
+
+function Input({ name, label, error, wide, multiline, ...props }: InputProps) {
   const id = useId();
-  const shared = {
-    id,
-    name,
-    required: props.required,
-    'aria-invalid': error ? true : undefined,
-    'aria-describedby': error ? `${id}-error` : undefined,
-    className: 'mt-2 w-full border-b-2 border-rule bg-transparent py-3 text-fg outline-none transition-colors focus:border-accent aria-invalid:border-accent',
-  };
+  const shared = { id, name, maxLength: LIMITS[name], required: props.required, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? `${id}-error` : undefined };
   return (
-    <div className={multiline ? 'md:col-span-2' : ''}>
-      <label htmlFor={id} className="block font-semibold">{label}{props.required && <span className="text-accent-text"> *</span>}</label>
-      {multiline ? (
-        <textarea {...shared} rows={5} />
-      ) : options ? (
-        <select {...shared} defaultValue="">{options.map(([value, text]) => <option key={value} value={value} className="text-ink">{text}</option>)}</select>
-      ) : (
-        <input {...props} {...shared} />
-      )}
-      {error && <p id={`${id}-error`} className="mt-2 text-sm font-semibold text-accent-text">{error}</p>}
+    <div className="field" data-wide={wide || undefined}>
+      <label htmlFor={id}>{label}{props.required && <Required />}</label>
+      <span className="field-line">{multiline ? <textarea {...shared} rows={4} /> : <input {...props} {...shared} />}</span>
+      {error && <Problem id={`${id}-error`} text={error} />}
     </div>
+  );
+}
+
+// All choices in view, instead of a list that has to be opened.
+function Choice({ name, label, error, options, required }: { name: string; label: string; error?: string; options: [string, string][]; required?: boolean }) {
+  const id = useId();
+  return (
+    <fieldset className="field" data-wide role="radiogroup" aria-labelledby={id} aria-required={required} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}>
+      <legend id={id}>{label}{required && <Required />}</legend>
+      <div className="choices">
+        {options.map(([value, text]) => (
+          <label key={value}>
+            <input type="radio" name={name} value={value} required={required} />
+            <span aria-hidden />
+            {text}
+          </label>
+        ))}
+      </div>
+      {error && <Problem id={`${id}-error`} text={error} />}
+    </fieldset>
   );
 }

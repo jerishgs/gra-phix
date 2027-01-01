@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BLOCKS, cleanBlocks, newBlock, type BlockType } from '../../src/cms/blocks.ts';
+import { BLOCKS, BLOCK_GROUPS, cleanBlocks, newBlock, type BlockType } from '../../src/cms/blocks.ts';
 import { blocksWholeSite, cleanDocument, cleanPage, documentProblems, parseKey, type PageContent } from '../../src/cms/documents.ts';
 
 test('keys: only known pages, settings and service ids are accepted', () => {
@@ -72,4 +72,8 @@ test('contact details must be usable before they are published', () => {
   assert.deepEqual(paths({ email: 'info@gra-phix.in', phone: '+91 98765 43210', whatsapp: '+919876543210' }), []);
   assert.deepEqual(paths({}), []);
   assert.deepEqual(paths({ email: 'info', phone: '98765 43210', whatsapp: 'call us' }), ['email', 'phone', 'whatsapp']);
+});
+
+test('the dashboard offers every kind of section, each in one group', () => {
+  assert.deepEqual(Object.values(BLOCK_GROUPS).flat().sort(), Object.keys(BLOCKS).sort());
 });

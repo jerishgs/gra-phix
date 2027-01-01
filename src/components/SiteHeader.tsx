@@ -28,6 +28,8 @@ const MenuLink = (props: ComponentProps<typeof SmartLink>) => <SmartLink {...pro
 // React holds back ordinary effects until the next page has opened.
 
 // Clear over the first section of a page, then in the colour of the section at its lower edge.
+// Never clear over red, or over a picture that can have any colours: the red letter of the logo
+// could be lost there.
 // Until this has run, the style sheet picks the colour from the page's first section.
 function useTone(header: RefObject<HTMLElement | null>) {
   const path = usePathname();
@@ -42,7 +44,8 @@ function useTone(header: RefObject<HTMLElement | null>) {
         const { top, bottom } = s.getBoundingClientRect();
         return top <= y && bottom > y;
       });
-      const next = { dark: DARK.includes(below?.dataset.bg ?? ''), solid: window.scrollY > 8 };
+      const bg = below?.dataset.bg ?? '';
+      const next = { dark: DARK.includes(bg), solid: window.scrollY > 8 || bg === 'red' || below?.dataset.header === 'solid' };
       setState((s) => (s.dark === next.dark && s.solid === next.solid ? s : next));
     };
     const later = () => { frame ||= requestAnimationFrame(update); };

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { ARTWORK } from '../../src/cms/artwork.ts';
 import { GLOBALS, PAGES, cleanDocument, documentProblems, type PageContent } from '../../src/cms/documents.ts';
+import type { ImageValue } from '../../src/cms/fields.ts';
 
 const sql = readFileSync(new URL('../../supabase/migrations/0003_starting_content.sql', import.meta.url), 'utf8');
 const SERVICE = 'service-page/00000000-0000-0000-0000-000000000000';
@@ -13,6 +14,9 @@ function assertKept(seed: unknown, cleaned: unknown, path: string) {
   if (seed && typeof seed === 'object') for (const [k, v] of Object.entries(seed)) assertKept(v, (cleaned as Record<string, unknown>)?.[k], `${path}.${k}`);
   else assert.equal(cleaned, seed, path);
 }
+
+// Every value inside a document.
+const parts = (value: unknown): { value: unknown }[] => [{ value }, ...(value && typeof value === 'object' ? Object.values(value).flatMap(parts) : [])];
 
 test('the starting content covers every page and setting, and six services', () => {
   const expected = [...Object.keys(PAGES).map((p) => `page/${p}`), ...Object.keys(GLOBALS).map((g) => `global/${g}`)].sort();
@@ -35,12 +39,20 @@ test('figures, clients, testimonials and contact numbers start empty', () => {
   assert.deepEqual([get('global/contact').phone, get('global/contact').whatsapp, get('global/contact').social], ['', '', []]);
 });
 
+test('the starting content claims no results', () => {
+  for (const { name, content } of seeds) for (const { value } of parts(content)) {
+    if (typeof value === 'string') assert.doesNotMatch(value, /\d\s*%|\d\s*\+|\d\s*(x|times)\b|\bguarantee[ds]?\b/i, name);
+  }
+});
+
 test('every picture in the starting content is listed artwork, with its real size', () => {
-  const found = [...sql.matchAll(/\{\s*"id": "([^"]+)",\s*"path": "([^"]+)",\s*"alt": "[^"]*",\s*"width": (\d+),\s*"height": (\d+)\s*\}/g)];
-  assert.equal(found.length, 12);
-  for (const [, id, path, width, height] of found) {
-    const art = ARTWORK.find((a) => a.path === path);
-    assert.deepEqual({ id, width: Number(width), height: Number(height) }, { id: art?.id, width: art?.width, height: art?.height }, path);
+  for (const name of seeds.filter((s) => s.name.startsWith('page/') || s.key === SERVICE).map((s) => s.name)) {
+    const images = parts(seeds.find((s) => s.name === name)!.content).filter((p) => p.value && typeof p.value === 'object' && 'path' in p.value) as { value: ImageValue }[];
+    if (!['page/privacy-policy', 'page/terms-and-conditions', 'page/not-found'].includes(name)) assert.ok(images.length, `${name} has no picture`);
+    for (const { value: { id, path, width, height } } of images) {
+      const art = ARTWORK.find((a) => a.path === path);
+      assert.deepEqual({ id, width, height }, { id: art?.id, width: art?.width, height: art?.height }, path);
+    }
   }
 });
 

@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { db, html, openEditor, outlineProblems, preview, publish, publishButton, refreshed, saved, state } from './helpers';
 
+const picture = (file: string, id: number, width: number, height: number, alt: string) => ({ id: `a27f0000-0000-4000-8000-${String(id).padStart(12, '0')}`, path: `art/${file}.jpg`, alt, width, height });
+
 async function create(page: import('@playwright/test').Page, collection: string, title: string) {
   await page.goto(`/admin/${collection}`);
   await page.getByLabel(/^New /).fill(title);
@@ -154,5 +156,104 @@ test('a new service starts with a page of its own', async ({ page }) => {
   expect(outlineProblems(service)).toEqual([]);
   expect(service).toMatch(/<h1[^>]*>Motion design<\/h1>/);
   expect(service).toContain('We animate logos and stories.');
-  await expect.poll(() => html(page, '/contact')).toContain('<option value="Motion design"');
+  await expect.poll(() => html(page, '/contact')).toContain('value="Motion design"');
+});
+
+test('a project page tells its story in order and leaves out what is empty', async ({ page }) => {
+  const cover = picture('stationery', 30, 1600, 1200, 'Test cover');
+  const gallery = [picture('slides', 28, 1600, 1200, 'Wide one'), picture('poster', 26, 1200, 1500, 'Upright one'), picture('packaging', 29, 1200, 1500, 'Upright two')].map((image) => ({ image }));
+  const row = { category: 'Test stories', summary: 'Only for the test.', published: true, project_date: '2020-02-01' };
+  const { error } = await db.from('projects').upsert([
+    { ...row, slug: 'story-complete', title: 'Complete story', client: 'Test client', industry: 'Test industry', cover, gallery, overview: 'About it.', challenge: 'What was hard.', strategy: 'What was decided.', execution: 'What was made.', outcome: 'What came of it.' },
+    { ...row, slug: 'story-short', title: 'Short story', client: '', industry: '', cover: null, gallery: [], overview: '', challenge: '', strategy: 'What was decided.', execution: '', outcome: '' },
+  ], { onConflict: 'slug' });
+  expect(error).toBeNull();
+
+  const complete = await refreshed(page, '/portfolio/story-complete', 'Complete story');
+  expect(outlineProblems(complete)).toEqual([]);
+  const places = ['Portfolio</a>', '<h1', 'Test client', 'Test industry', 'About it.', 'What was hard.', 'What was decided.', 'What was made.', 'Wide one', 'Upright one', 'Upright two', 'What came of it.', 'Related projects'].map((part) => complete.indexOf(part, complete.indexOf('<main')));
+  expect(Math.min(...places)).toBeGreaterThan(0);
+  expect(places).toEqual([...places].sort((a, b) => a - b));
+  await page.goto('/portfolio/story-complete');
+  await expect(page.getByRole('main').getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Test stories');
+  const [wide, one, two] = await Promise.all(['Wide one', 'Upright one', 'Upright two'].map((name) => page.getByAltText(name).boundingBox()));
+  expect(wide!.width).toBeGreaterThan(1400); // edge to edge, and the two upright ones beside each other below it
+  expect(one!.y).toBe(two!.y);
+  expect(Math.abs(one!.height - two!.height)).toBeLessThan(2);
+
+  const short = await refreshed(page, '/portfolio/story-short', 'Short story');
+  expect(outlineProblems(short)).toEqual([]);
+  const main = short.slice(short.indexOf('<main'), short.indexOf('</main>')).split('Related projects')[0];
+  expect(main).toContain('What was decided.');
+  for (const absent of ['Client', 'Industry', 'Overview', 'Challenge', 'Execution', 'Gallery', 'Outcome', '<img']) expect(main, absent).not.toContain(absent);
+});
+
+test('the portfolio can be filtered by category, and says how many there are', async ({ page, browser }) => {
+  const row = { summary: 'Only for the test.', published: true, cover: picture('posts', 25, 1600, 1200, 'Test cover') };
+  const { data, error } = await db.from('projects').upsert([
+    { ...row, slug: 'filter-1', title: 'First poster', category: 'Test posters', project_date: '2020-01-03' },
+    { ...row, slug: 'filter-2', title: 'Second poster', category: 'Test posters', project_date: '2020-01-02' },
+    { ...row, slug: 'filter-3', title: 'Only film', category: 'Test films', project_date: '2020-01-01' },
+  ], { onConflict: 'slug' }).select('id');
+  expect(error).toBeNull();
+  await openEditor(page, `projects/${data![0].id}`); // publishing it refreshes the list
+  await page.getByLabel(/^Summary/).fill(`Refreshed ${Date.now()}`);
+  await publish(page);
+  await refreshed(page, '/portfolio', 'Only film');
+  const calm = await (await browser.newContext({ reducedMotion: 'reduce', baseURL: 'http://localhost:3200' })).newPage();
+  for (const p of [page, calm]) {
+    await p.goto('/portfolio');
+    await expect(p.locator('.loader')).toBeHidden();
+    const button = (name: RegExp) => p.getByRole('group', { name: 'Filter by category' }).getByRole('button', { name });
+    const titles = () => p.locator('.tiles').getByRole('heading').allInnerTexts();
+    const all = await titles();
+    await expect(button(/^All/)).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(/^All/)).toHaveAccessibleName(`All ${all.length}`);
+    await button(/^Test posters 2$/).click();
+    await expect(button(/^Test posters/)).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(/^All/)).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(titles).toEqual(['First poster', 'Second poster']);
+    await button(/^Test films 1$/).press('Enter');
+    await expect.poll(titles).toEqual(['Only film']);
+    await expect(p.locator('.tiles').getByRole('link', { name: /Only film/ })).toBeVisible();
+    await button(/^All/).press('Space');
+    await expect.poll(titles).toEqual(all);
+  }
+});
+
+test('a long article lists its parts, shows where the reader is and can be shared', async ({ browser }) => {
+  const lines = 'A line of ordinary text for the test. '.repeat(40);
+  const body = `Opening words.\n\n${['First part', 'Second part', 'Third part'].map((title) => `## ${title}\n\n${lines}\n\n${lines}`).join('\n\n### Smaller\n\nMore.\n\n')}`;
+  const row = { category: 'Design', excerpt: 'Only for the test.', published: true, published_at: '2020-01-01' };
+  const { error } = await db.from('posts').upsert([{ ...row, slug: 'parts-long', title: 'An article in parts', body }, { ...row, slug: 'parts-short', title: 'A short article', body: 'Text.\n\n## One heading\n\nMore text.' }], { onConflict: 'slug' });
+  expect(error).toBeNull();
+  const context = await browser.newContext({ baseURL: 'http://localhost:3200', permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await context.newPage();
+  await page.goto('/insights/parts-long');
+  await expect(page.locator('.loader')).toBeHidden();
+  const contents = page.getByRole('navigation', { name: 'On this page' });
+  await expect(contents.getByRole('link')).toHaveText(['First part', 'Second part', 'Third part']);
+  await expect(contents.locator('[aria-current]')).toHaveCount(0);
+  await contents.getByRole('link', { name: 'Second part' }).click();
+  await expect(page).toHaveURL(/#second-part$/);
+  await expect(page.getByRole('heading', { name: 'Second part' })).toBeInViewport({ ratio: 1 });
+  await expect(contents.locator('[aria-current="location"]')).toHaveText('Second part');
+  await expect(contents).toBeInViewport({ ratio: 1 }); // stays beside the text
+  await page.getByRole('heading', { name: 'Third part' }).evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().bottom, behavior: 'instant' }));
+  await expect(contents.locator('[aria-current="location"]')).toHaveText('Third part');
+
+  const url = 'https://gra-phix.in/insights/parts-long';
+  const share = page.getByRole('region', { name: 'Share this article' });
+  for (const [network, address] of [['LinkedIn', 'https://www.linkedin.com/'], ['X', 'https://x.com/'], ['Facebook', 'https://www.facebook.com/'], ['WhatsApp', 'https://wa.me/']]) {
+    const href = await share.getByRole('link', { name: new RegExp(`^${network}`) }).getAttribute('href');
+    expect(href, network).toMatch(new RegExp(`^${address.replaceAll('.', '\\.')}`));
+    expect(href, network).toContain(encodeURIComponent(url));
+  }
+  await share.getByRole('button', { name: 'Copy link' }).click();
+  await expect(share.getByRole('status')).toHaveText('Link copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+
+  await page.goto('/insights/parts-short');
+  await expect(page.getByRole('heading', { name: 'One heading' })).toBeVisible();
+  await expect(contents).toHaveCount(0); // one heading is no list
 });

@@ -1,22 +1,26 @@
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
+import type { CSSProperties } from 'react';
+import CopyLink from '@/components/CopyLink';
 import JsonLd from '@/components/JsonLd';
 import PageChange from '@/components/PageChange';
 import SmartLink from '@/components/SmartLink';
 import { findRecord, findRedirect, listed } from '@/lib/content';
-import { articleData, breadcrumbData, organisationData, pageMetadata, serviceData } from '@/lib/seo';
+import { SITE_URL, articleData, breadcrumbData, organisationData, pageMetadata, serviceData } from '@/lib/seo';
 import { newBlock, type Block } from '../blocks';
 import { COLLECTIONS, type CollectionName } from '../collections';
-import { PAGES, type PageName } from '../documents';
+import { PAGES, type Globals, type PageName } from '../documents';
+import type { ImageValue } from '../fields';
 import { getGlobals, getPage, getServicePage } from '../store';
 import { Blocks } from './index';
 import { CallToAction, type Context } from './content';
 import { RelatedArticles, RelatedProjects } from './listings';
-import { Picture, RichText, below, formatDate, headlineSize } from './parts';
+import { Backdrop, Breadcrumb, Contents, Frame, Picture, RichText, below, formatDate, headlineSize, placeName } from './parts';
 
 // Every public page, used both by the website (draft = false) and by the admin preview
 // (draft = true), so the preview cannot differ from the site.
+
+const place = (globals: Globals, page: PageName) => ({ name: placeName(globals, PAGES[page]), path: PAGES[page].path });
 
 // A missing address may belong to a record whose address was changed.
 async function load<C extends CollectionName>(collection: C, slug: string, draft: boolean) {
@@ -54,7 +58,7 @@ export async function ServiceView({ slug, draft }: { slug: string; draft: boolea
   return (
     <PageChange>
       <JsonLd data={serviceData(globals, service.title, service.intro, path)} />
-      <JsonLd data={breadcrumbData(PAGES.services, { name: service.title, path })} />
+      <JsonLd data={breadcrumbData(place(globals, 'services'), { name: service.title, path })} />
       <Blocks blocks={page.blocks} ctx={{ draft, globals, service }} name={service.title} />
     </PageChange>
   );
@@ -75,28 +79,74 @@ export async function ProjectView({ slug, draft }: { slug: string; draft: boolea
     [labels.client, project.client],
     [labels.industry, project.industry],
   ].filter(([label, value]) => label && value);
-  const images = project.gallery.flatMap((g) => (g.image ? [g.image] : []));
+  const chapters = [
+    [labels.challenge, project.challenge],
+    [labels.strategy, project.strategy],
+    [labels.execution, project.execution],
+  ].filter(([, text]) => text);
+  const rows = inRows(project.gallery.flatMap((g) => (g.image ? [g.image] : [])));
   return (
     <PageChange>
-      <JsonLd data={breadcrumbData(PAGES.portfolio, { name: project.title, path: `/portfolio/${project.slug}` })} />
+      <JsonLd data={breadcrumbData(place(globals, 'portfolio'), { name: project.title, path: `/portfolio/${project.slug}` })} />
       <article>
-        <DetailHeader back={PAGES.portfolio} category={project.category} title={project.title} text={project.summary}>
-          {facts.length > 0 && (
-            <dl className="flex flex-wrap gap-x-12 gap-y-5">
-              {facts.map(([label, value], i) => <div key={i}><dt className="text-soft">{label}</dt><dd className="mt-1 font-semibold">{value}</dd></div>)}
-            </dl>
-          )}
-        </DetailHeader>
-        {project.cover && <Picture image={project.cover} sizes="100vw" className="h-auto w-full" first />}
-        <Chapters items={[[labels.overview, project.overview], [labels.challenge, project.challenge], [labels.strategy, project.strategy], [labels.execution, project.execution]]} />
-        {images.length > 0 && (
-          <section className="section pt-0!" aria-label={labels.gallery || undefined}>
-            <ul className="container-page project-grid">
-              {images.map((image, i) => <li key={i} className="self-center"><Picture image={image} sizes="(min-width: 64rem) 58vw, 100vw" className="h-auto w-full" /></li>)}
-            </ul>
+        <header className="section project-opening" data-bg="black" data-height="screen" data-header={project.cover || project.video ? 'solid' : undefined}>
+          {(project.cover || project.video) && <Backdrop image={project.cover} video={project.video} settings={{ shade: 'none', focus: 'center' }} labels={labels} first />}
+          <div className="container-page relative grid items-end gap-x-8 gap-y-6 lg:grid-cols-12" data-animate="reveal">
+            <div className="lg:col-span-8">
+              <Breadcrumb to={PAGES.portfolio.path} name={placeName(globals, PAGES.portfolio)} here={project.category} />
+              <h1 className={headlineSize(project.title, 26)}>{project.title}</h1>
+            </div>
+            <p className="t-lead lg:col-span-4">{project.summary}</p>
+          </div>
+        </header>
+        {(facts.length > 0 || project.overview) && (
+          <section className="section">
+            <div className="container-page grid gap-x-8 gap-y-12 lg:grid-cols-12" data-animate="reveal">
+              {facts.length > 0 && (
+                <dl className="facts lg:col-span-3">
+                  {facts.map(([label, value], i) => <div key={i}><dt>{label}</dt><dd>{value}</dd></div>)}
+                </dl>
+              )}
+              {project.overview && (
+                <div className="lg:col-span-8 lg:col-start-5">
+                  {labels.overview && <h2 className="mb-5 font-semibold text-soft">{labels.overview}</h2>}
+                  <RichText text={project.overview} level={below(labels.overview, 2)} className="overview" />
+                </div>
+              )}
+            </div>
           </section>
         )}
-        <Chapters items={[[labels.outcome, project.outcome]]} />
+        {chapters.length > 0 && (
+          <div className="section">
+            <div className="container-page" data-animate="reveal">
+              {chapters.map(([title, text], i) => (
+                <section key={i} className="chapter">
+                  {title && <h2 className="t-h1">{title}</h2>}
+                  <RichText text={text} level={below(title, 2)} className="t-lead" />
+                </section>
+              ))}
+            </div>
+          </div>
+        )}
+        {rows.length > 0 && (
+          <section className="section" data-flush aria-label={labels.gallery || undefined}>
+            <div className="rows" data-animate="reveal">
+              {rows.map((row, i) => (
+                <ul key={i}>
+                  {row.map((image, k) => <li key={k} data-upright={image.width < 1.2 * image.height || undefined} style={{ '--ratio': image.width / image.height } as CSSProperties}><Frame image={image} sizes={row.length > 1 ? '(min-width: 48rem) 60vw, 100vw' : '100vw'} /></li>)}
+                </ul>
+              ))}
+            </div>
+          </section>
+        )}
+        {project.outcome && (
+          <section className="section" data-bg="red">
+            <div className="container-page grid gap-x-8 gap-y-6 lg:grid-cols-12" data-animate="reveal">
+              {labels.outcome && <h2 className="t-h3 lg:col-span-3">{labels.outcome}</h2>}
+              <RichText text={project.outcome} level={below(labels.outcome, 2)} className="outcome lg:col-span-9 lg:col-start-4" />
+            </div>
+          </section>
+        )}
       </article>
       <RelatedProjects project={project} projects={projects} labels={labels} />
       <ClosingCall ctx={{ draft, globals }} />
@@ -118,17 +168,30 @@ export async function ArticleView({ slug, draft }: { slug: string; draft: boolea
   return (
     <PageChange>
       <JsonLd data={articleData(globals, post, path)} />
-      <JsonLd data={breadcrumbData(PAGES.insights, { name: post.title, path })} />
+      <JsonLd data={breadcrumbData(place(globals, 'insights'), { name: post.title, path })} />
       <article>
-        <DetailHeader back={PAGES.insights} category={post.category} title={post.title} text={post.excerpt}>
-          <p className="text-soft">
-            {labels.by} <strong className="text-fg">{post.author || globals.seo.siteName}</strong>
-            {post.published_at && <time dateTime={post.published_at} className="block">{formatDate(post.published_at)}</time>}
-          </p>
-        </DetailHeader>
-        {post.cover && <Picture image={post.cover} sizes="100vw" className="h-auto w-full" first />}
+        <header className="section article-opening" data-bg="mist">
+          <div className="container-page" data-animate="reveal">
+            <Breadcrumb to={PAGES.insights.path} name={placeName(globals, PAGES.insights)} here={post.category} />
+            <h1 className="article-headline">{post.title}</h1>
+            <p className="t-lead mt-8 max-w-2xl lg:mt-10">{post.excerpt}</p>
+          </div>
+          {post.cover && <div className="article-picture"><Picture image={post.cover} sizes="100vw" className="size-full object-cover" first /></div>}
+        </header>
         <div className="section">
-          <div className="container-page"><RichText text={post.body} level={2} className="mx-auto max-w-3xl text-lg" /></div>
+          <div className="container-page reading">
+            <aside>
+              <p className="byline">
+                {labels.by} <strong>{post.author || globals.seo.siteName}</strong>
+                {post.published_at && <time dateTime={post.published_at}>{formatDate(post.published_at)}</time>}
+              </p>
+              <Contents text={post.body} label={labels.contents} />
+            </aside>
+            <div className="article">
+              <RichText text={post.body} level={2} className="article-text" />
+              {labels.share && <ShareLinks url={SITE_URL + path} title={post.title} labels={labels} />}
+            </div>
+          </div>
         </div>
       </article>
       <RelatedArticles post={post} posts={posts} labels={labels} />
@@ -145,41 +208,36 @@ export async function articleMeta(slug: string): Promise<Metadata> {
   });
 }
 
-/* ---------- shared by project and article pages ---------- */
-function DetailHeader({ back, category, title, text, children }: { back: { name: string; path: string }; category: string; title: string; text: string; children: ReactNode }) {
+// Plain links: nothing is loaded from these networks, and they learn of a visitor only when one
+// is followed.
+function ShareLinks({ url, title, labels }: { url: string; title: string; labels: Globals['labels'] }) {
+  const [address, name] = [url, title].map(encodeURIComponent);
+  const networks = {
+    LinkedIn: `https://www.linkedin.com/sharing/share-offsite/?url=${address}`,
+    X: `https://x.com/intent/post?url=${address}&text=${name}`,
+    Facebook: `https://www.facebook.com/sharer/sharer.php?u=${address}`,
+    WhatsApp: `https://wa.me/?text=${name}%20${address}`,
+  };
   return (
-    <header className="section" data-bg="black">
-      <div className="container-page">
-        <nav aria-label="Breadcrumb" className="mb-10 flex flex-wrap items-center gap-x-3">
-          <SmartLink href={back.path} className="link">{back.name}</SmartLink>
-          <span aria-hidden className="text-soft">/</span>
-          <span className="pb-[0.4rem] text-soft">{category}</span>
-        </nav>
-        <h1 className={headlineSize(title)}>{title}</h1>
-        <div className="mt-12 grid gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-5">{children}</div>
-          <p className="t-lead lg:col-span-6 lg:col-start-7">{text}</p>
-        </div>
-      </div>
-    </header>
+    <section className="share" aria-label={labels.share}>
+      <p>{labels.share}</p>
+      <ul>
+        {Object.entries(networks).map(([network, href]) => <li key={network}><SmartLink href={href} className="link">{network}</SmartLink></li>)}
+        {labels.copy && <li><CopyLink url={url} label={labels.copy} done={labels.copied} /></li>}
+      </ul>
+    </section>
   );
 }
 
-function Chapters({ items }: { items: [string, string][] }) {
-  const filled = items.filter(([, text]) => text);
-  if (!filled.length) return null;
-  return (
-    <div className="section">
-      <div className="container-page space-y-20">
-        {filled.map(([title, text], i) => (
-          <section key={i} className="grid gap-6 lg:grid-cols-12">
-            {title && <h2 className="t-h2 lg:col-span-5">{title}</h2>}
-            <RichText text={text} level={below(title, 2)} className="text-lg text-soft lg:col-span-6 lg:col-start-7" />
-          </section>
-        ))}
-      </div>
-    </div>
-  );
+/* ---------- shared by project and article pages ---------- */
+// One picture and two pictures in turn. An upright picture shares its row if there is another one.
+function inRows(images: ImageValue[]): ImageValue[][] {
+  const rows: ImageValue[][] = [];
+  for (let i = 0; i < images.length; i += rows.at(-1)!.length) {
+    const wide = images[i].width / images[i].height > 1.3;
+    rows.push(images.slice(i, i + (wide && rows.at(-1)?.length !== 1 ? 1 : 2)));
+  }
+  return rows;
 }
 
 const ClosingCall = ({ ctx }: { ctx: Context }) => <CallToAction block={newBlock('cta', 'cta') as Block<'cta'>} level={2} ctx={ctx} />;

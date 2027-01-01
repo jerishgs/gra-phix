@@ -1,9 +1,11 @@
+import type { CSSProperties } from 'react';
 import LoopVideo from '@/components/LoopVideo';
+import { Marker } from '@/components/Marker';
 import { mediaUrl } from '@/lib/media-url';
 import type { Block, BlockType } from '../blocks';
 import type { Service } from '../collections';
-import type { Globals } from '../documents';
-import { Backdrop, Button, Frame, Heading, Intro, Picture, RichText, Section, TextLink, below, headlineSize, isFilled, number, type Level } from './parts';
+import { PAGES, type Globals } from '../documents';
+import { Backdrop, Breadcrumb, Button, Contents, Frame, Heading, Intro, Lit, Picture, RichText, Section, TextLink, below, headlineSize, isFilled, number, placeName, type Level } from './parts';
 
 export type Context = { draft: boolean; globals: Globals; service?: Service };
 export type BlockProps<T extends BlockType> = { block: Block<T>; level: Level; ctx: Context };
@@ -15,12 +17,13 @@ export function Hero({ block, level, ctx }: BlockProps<'hero'>) {
   const split = layout === 'split' && image;
   const center = align === 'center' && !split;
   return (
-    <Section block={block} dark={Boolean(cover)} backdrop={cover && <Backdrop image={image} video={video} settings={block.settings} labels={ctx.globals.labels} first={level === 1} />}>
+    <Section block={block} backdrop={cover && <Backdrop image={image} video={video} settings={block.settings} labels={ctx.globals.labels} first={level === 1} />}>
       <div className={split ? 'grid gap-12 lg:grid-cols-12 lg:items-center' : ''}>
         <div className={split ? 'lg:col-span-7' : `grid gap-8 ${center ? 'justify-items-center' : cover ? 'md:gap-10' : 'lg:grid-cols-12 lg:gap-14'}`}>
           <div className={center || split || cover ? '' : 'lg:col-span-12'}>
+            {level === 1 && ctx.service && <Breadcrumb to={PAGES.services.path} name={placeName(ctx.globals, PAGES.services)} here={ctx.service.title} />}
             {label && <p className="t-label mb-6">{label}</p>}
-            <Heading level={level} className={`${split ? 't-h1' : headlineSize(title)} ${cover ? 'max-w-[11em]' : ''}`}>{title}</Heading>
+            <Heading level={level} className={`${split ? 't-h1' : headlineSize(title)} ${cover ? 'cover-title' : ''}`}>{title}</Heading>
           </div>
           <div className={center ? 'max-w-2xl' : split ? 'mt-8 max-w-xl' : cover ? 'max-w-lg' : 'lg:col-span-6 lg:col-start-7'}>
             {text && <p className="t-lead">{text}</p>}
@@ -48,8 +51,7 @@ export function Statement({ block, level }: BlockProps<'statement'>) {
       <div className={`grid gap-10 ${center ? 'justify-items-center' : `lg:grid-cols-12 ${beside ? 'lg:items-end' : 'lg:gap-y-20'}`}`}>
         <div className={center ? 'max-w-5xl' : beside ? 'lg:col-span-7' : 'lg:col-span-12'}>
           {label && <p className="t-label mb-6">{label}</p>}
-          {/* The words light up while the section is scrolled into place. */}
-          <Heading level={level} className={beside ? 't-h2' : headlineSize(title, 48)}><span className="lit">{title}</span></Heading>
+          <Heading level={level} className={beside ? 't-h2' : headlineSize(title, 48)}><Lit>{title}</Lit></Heading>
         </div>
         {(text || isFilled(link)) && (
           <div className={`${center ? 'max-w-2xl' : beside ? 'lg:col-span-4 lg:col-start-9' : 'lg:col-span-5 lg:col-start-8'}`}>
@@ -65,25 +67,20 @@ export function Statement({ block, level }: BlockProps<'statement'>) {
 
 export function Split({ block, level }: BlockProps<'split'>) {
   const { label, title, text, link, image } = block.data;
-  const heading = (
-    <>
-      {label && <p className="t-label mb-5">{label}</p>}
-      <Heading level={level} className="t-h2">{title}</Heading>
-    </>
-  );
-  const body = (
-    <>
-      <RichText text={text} level={below(title, level)} className="t-lead" />
-      <p className="mt-8 empty:hidden"><TextLink link={link} /></p>
-    </>
-  );
-  // Without an image the headline takes its place, so the section never looks unfinished.
+  const more = <p className="mt-8 empty:hidden"><TextLink link={link} /></p>;
+  // Without an image the headline takes its place and the text runs in columns, like a story in
+  // a magazine.
   if (!image) {
     return (
       <Section block={block}>
-        <div className="grid gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-6">{heading}</div>
-          <div className="lg:col-span-5 lg:col-start-8">{body}</div>
+        {label && <p className="t-label mb-6">{label}</p>}
+        <Heading level={level} className={headlineSize(title, 48)}><Lit>{title}</Lit></Heading>
+        <div className="mt-12 grid gap-x-8 text-left lg:mt-20 lg:grid-cols-12">
+          <span aria-hidden className="accent-line lg:col-span-4 lg:mt-4"><Marker /></span>
+          <div className="lg:col-span-8">
+            <RichText text={text} level={below(title, level)} className="t-lead gap-x-14 md:columns-2 *:break-inside-avoid" />
+            {more}
+          </div>
         </div>
       </Section>
     );
@@ -93,8 +90,10 @@ export function Split({ block, level }: BlockProps<'split'>) {
       <div className="split" data-side={block.settings.imageSide}>
         <Frame image={image} sizes="(min-width: 64rem) 55vw, 115vw" drift />
         <div className="split-text">
-          {heading}
-          <div className="mt-8">{body}</div>
+          {label && <p className="t-label mb-5">{label}</p>}
+          <Heading level={level} className="t-h2">{title}</Heading>
+          <RichText text={text} level={below(title, level)} className="t-lead mt-8" />
+          {more}
         </div>
       </div>
     </Section>
@@ -140,14 +139,51 @@ export function Features({ block, level }: BlockProps<'features'>) {
   const { items, ...intro } = block.data;
   const { layout, align } = block.settings;
   const item = below(intro.title, level);
+  if (layout === 'list') {
+    return (
+      <Section block={block}>
+        <div className="grid text-left lg:grid-cols-12">
+          <div className="lg:col-span-4"><div className="lg:sticky lg:top-[calc(var(--header-h)+3rem)]"><Intro data={intro} level={level} stacked /></div></div>
+          <ul className="big-list lg:col-span-7 lg:col-start-6">
+            {items.map((point, i) => (
+              <li key={i}>
+                <Heading level={item} className="big-list-word"><Lit>{point.title}</Lit></Heading>
+                {point.text && <p className="mt-3 max-w-xl text-soft">{point.text}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Section>
+    );
+  }
   return (
     <Section block={block}>
       <Intro data={intro} level={level} center={align === 'center'} />
+      {items.length > 0 && layout === 'sentences' && (
+        <ul className="sentences">
+          {items.map((point, i) => (
+            <li key={i}>
+              <Heading level={item} className="t-h3 flex items-center gap-4"><Marker />{point.title}</Heading>
+              {point.text && <p className="sentence"><Lit>{point.text}</Lit></p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {items.length > 0 && layout === 'steps' && (
+        <ul className="stairs" style={{ '--n': items.length } as CSSProperties}>
+          {items.map((point, i) => (
+            <li key={i} style={{ '--i': i } as CSSProperties}>
+              <Heading level={item} className="t-h2">{point.title}</Heading>
+              {point.text && <p className="t-lead">{point.text}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
       {items.length > 0 && layout === 'rows' && (
         <ul>
           {items.map((point, i) => (
             <li key={i} className="grid gap-4 border-t border-rule py-9 text-left lg:grid-cols-12 lg:items-baseline lg:py-12">
-              <Heading level={item} className="t-h2 lg:col-span-6">{point.title}</Heading>
+              <Heading level={item} className="t-h2 lg:col-span-6"><Lit>{point.title}</Lit></Heading>
               {point.text && <p className="t-lead lg:col-span-5 lg:col-start-8">{point.text}</p>}
             </li>
           ))}
@@ -166,9 +202,6 @@ export function Features({ block, level }: BlockProps<'features'>) {
     </Section>
   );
 }
-
-// The marker is the diamond from the "i" in the GRAPHIX_ logo.
-const Marker = () => <span aria-hidden className="marker" />;
 
 export function Process({ block, level }: BlockProps<'process'>) {
   const { steps, ...intro } = block.data;
@@ -194,10 +227,10 @@ export function Process({ block, level }: BlockProps<'process'>) {
   return (
     <Section block={block}>
       <Intro data={intro} level={level} center={align === 'center'} />
-      <ol className={down ? 'space-y-14 border-l-2 border-rule text-left' : `grid gap-y-12 text-left ${COLUMNS[steps.length] ?? 'sm:grid-cols-2 lg:grid-cols-4'}`}>
+      <ol className={down ? 'space-y-14 border-l-2 border-rule text-left' : `path grid gap-y-12 text-left ${COLUMNS[steps.length] ?? 'sm:grid-cols-2 lg:grid-cols-4'}`} style={{ '--n': steps.length } as CSSProperties}>
         {steps.map((step, i) => (
-          <li key={i} className={down ? 'relative grid gap-3 pl-8 lg:grid-cols-12 lg:pl-14' : 'relative border-t-2 border-rule pt-9 pr-8'}>
-            <span className={`absolute ${down ? 'top-2 -left-2' : '-top-2 left-0'}`}><Marker /></span>
+          <li key={i} className={down ? 'relative grid gap-3 pl-8 lg:grid-cols-12 lg:pl-14' : 'pt-9 pr-8'} style={{ '--i': i } as CSSProperties}>
+            <span className={down ? 'absolute top-2 -left-2' : 'path-stop'}><Marker /></span>
             <Heading level={item} className={`t-h3 ${down ? 'lg:col-span-4' : ''}`}><span className="mr-3 text-accent-text tabular-nums">{i + 1}</span>{step.title}</Heading>
             {step.text && <p className={`text-soft ${down ? 'lg:col-span-6' : 'mt-3 max-w-xs'}`}>{step.text}</p>}
           </li>
@@ -212,11 +245,11 @@ export function CallToAction({ block, level, ctx }: BlockProps<'cta'>) {
   const title = block.data.title || shared.title;
   const text = block.data.text || shared.text;
   const link = isFilled(block.data.link) ? block.data.link : shared.link;
-  const image = block.data.image ?? shared.image;
+  const image = block.settings.picture ? block.data.image ?? shared.image : null;
   const center = block.settings.align === 'center';
   if (!title) return null;
   return (
-    <Section block={block} dark={Boolean(image)} backdrop={image && <Backdrop image={image} settings={block.settings} labels={ctx.globals.labels} />}>
+    <Section block={block} backdrop={image && <Backdrop image={image} settings={block.settings} labels={ctx.globals.labels} />}>
       <div className={`grid gap-10 ${center ? 'justify-items-center' : image ? '' : 'lg:grid-cols-12 lg:gap-y-16'}`}>
         <Heading level={level} className={`${headlineSize(title, 36)} ${center ? 'max-w-5xl' : image ? 'max-w-[8em]' : 'lg:col-span-11'}`}>{title}</Heading>
         <div className={center ? 'max-w-2xl' : image ? 'max-w-lg' : 'lg:col-span-5 lg:col-start-7'}>
@@ -257,12 +290,13 @@ export function Faq({ block, level }: BlockProps<'faq'>) {
   );
 }
 
-export function LongText({ block, level }: BlockProps<'text'>) {
+export function LongText({ block, level, ctx }: BlockProps<'text'>) {
   const { title, body } = block.data;
   return (
     <Section block={block}>
-      <div className="mx-auto max-w-3xl text-left">
-        {title && <Heading level={level} className={`mb-10 ${level === 1 ? 't-h1' : 't-h2'}`}>{title}</Heading>}
+      {title && <Heading level={level} className={`mb-12 text-left lg:mb-16 ${level === 1 ? 't-h1' : 't-h2'}`}>{title}</Heading>}
+      <div className="reading text-left">
+        <Contents text={body} label={ctx.globals.labels.contents} />
         <RichText text={body} level={below(title, level)} className="text-lg text-soft" />
       </div>
     </Section>

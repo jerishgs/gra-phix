@@ -7,21 +7,22 @@ import { contactDetails } from '../contact-details';
 import { CallToAction, Faq, Features, Hero, LongText, Process, Split, Statement, VideoShowcase, WideImage, type BlockProps, type Context } from './content';
 import { Clients, Insights, Projects, Services, Stats, Testimonials } from './listings';
 import { Heading, Section } from './parts';
+import { Campaign, Chain, Devices, Expand, Feed, Gallery, Identity, Search } from './scenes';
 
 async function Contact({ block, level, ctx }: BlockProps<'contact'>) {
   const { title, text, budgets, labels, submit, success } = block.data;
   const services = await listed('services', ctx.draft);
   return (
     <Section block={block}>
-      <div className="grid gap-14 text-left lg:grid-cols-12">
-        <div className="lg:col-span-4">
+      <div className="grid gap-16 text-left lg:grid-cols-12 lg:gap-x-8">
+        <div className="lg:sticky lg:top-[calc(var(--header-h)+3rem)] lg:col-span-4 lg:self-start">
           {title && <Heading level={level} className="t-h2">{title}</Heading>}
           {text && <p className="t-lead mt-6">{text}</p>}
-          <dl className="mt-10 space-y-7">
+          <dl className="reach">
             {contactDetails(ctx.globals.contact).map((d, i) => (
-              <div key={i}>
-                {d.title && <dt className="text-soft">{d.title}</dt>}
-                {d.links.map((l, k) => <dd key={k} className="mt-1 break-words"><SmartLink href={l.href} className="link text-lg">{l.label}</SmartLink></dd>)}
+              <div key={i} data-many={d.links.length > 1 || undefined}>
+                {d.title && <dt>{d.title}</dt>}
+                {d.links.map((l, k) => <dd key={k}><SmartLink href={l.href} className="link">{l.label}</SmartLink></dd>)}
               </div>
             ))}
           </dl>
@@ -45,6 +46,14 @@ const RENDERERS: { [T in BlockType]: (props: BlockProps<T>) => ReactNode | Promi
   services: Services,
   process: Process,
   features: Features,
+  expand: Expand,
+  chain: Chain,
+  gallery: Gallery,
+  feed: Feed,
+  campaign: Campaign,
+  identity: Identity,
+  search: Search,
+  devices: Devices,
   clients: Clients,
   insights: Insights,
   testimonials: Testimonials,
@@ -56,7 +65,7 @@ const RENDERERS: { [T in BlockType]: (props: BlockProps<T>) => ReactNode | Promi
 
 // Sections that are always shown, so one of them can carry the page's main heading. The others
 // disappear while there is nothing to list.
-const LEAD: readonly BlockType[] = ['hero', 'statement', 'split', 'process', 'features', 'cta', 'text', 'contact'];
+const LEAD: readonly BlockType[] = ['hero', 'statement', 'split', 'process', 'features', 'expand', 'chain', 'gallery', 'feed', 'campaign', 'identity', 'search', 'devices', 'cta', 'text', 'contact'];
 
 export function Blocks({ blocks, ctx, name }: { blocks: Block[]; ctx: Context; name: string }) {
   const shown = blocks.filter(isShown);

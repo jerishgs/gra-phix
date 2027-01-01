@@ -142,7 +142,7 @@ export const GLOBALS = {
   },
   labels: {
     name: 'Small labels',
-    about: 'Short words on project cards, project pages and articles.',
+    about: 'Short words on cards, project pages and articles.',
     preview: '/insights',
     fields: {
       service: small('Link to a service'),
@@ -152,6 +152,10 @@ export const GLOBALS = {
       filter: small('Filter description, for screen readers'),
       by: small('Before the author’s name'),
       relatedArticles: small('Heading above related articles'),
+      contents: { ...small('Heading above the list of contents'), help: 'For articles and long texts with two or more headings. Empty: no list.' },
+      share: { ...small('Heading above the share links'), help: 'At the end of an article. Empty: no share links.' },
+      copy: small('Copy the address of an article'),
+      copied: small('Confirmation that it was copied'),
       client: small('Client'),
       industry: small('Industry'),
       overview: small('Project overview'),

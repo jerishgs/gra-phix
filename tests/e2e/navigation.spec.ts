@@ -53,6 +53,17 @@ test('the header is readable before any script has run', async ({ browser }) => 
   await expect(header(page).getByRole('link', { name: 'Services', exact: true })).toBeVisible();
 });
 
+// The red letter of the logo would vanish in front of red, and the colours of a project's picture are not known.
+test('the header is solid over a red opening, also before any script has run', async ({ page, browser }) => {
+  const plain = await (await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } })).newPage();
+  for (const [path, expected] of [['/services/branding', { text: WHITE, solid: 1, surface: INK }], ['/services/ppc-advertising', { text: INK, solid: 0 }], ['/services/social-media-management', { text: WHITE, solid: 0 }]] as const) {
+    await page.goto(path);
+    await expect.poll(() => colours(page), path).toMatchObject(expected);
+    await plain.goto(`http://localhost:3200${path}`);
+    expect(await colours(plain), path).toMatchObject(expected);
+  }
+});
+
 test('the services menu works with a mouse', async ({ page }) => {
   const errors = watch(page);
   await page.goto('/');

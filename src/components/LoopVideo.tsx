@@ -7,7 +7,10 @@ const connection = () => (navigator as Navigator & { connection?: { saveData?: b
 // Silent looping video. It is loaded only once the page itself has finished, and never for people
 // who asked for less motion or less data: they keep the picture behind it, and may still press
 // play. It plays only while on screen and can always be paused.
-export default function LoopVideo({ src, poster, className = '', playLabel, pauseLabel }: { src: string; poster?: string; className?: string; playLabel: string; pauseLabel: string }) {
+// Search engines judge the speed of a page by when its largest element appeared. Over a picture that
+// ends before the screen does, the video ends two pixels earlier, so that the picture, which is there
+// first, stays the largest. What fills the whole screen does not count.
+export default function LoopVideo({ src, poster, className = '', overPicture, playLabel, pauseLabel }: { src: string; poster?: string; className?: string; overPicture?: boolean; playLabel: string; pauseLabel: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(true);
   const [ready, setReady] = useState(false);
@@ -34,9 +37,10 @@ export default function LoopVideo({ src, poster, className = '', playLabel, paus
     return () => observer.disconnect();
   }, [paused]);
 
+  const video = <video ref={ref} src={src} poster={poster} muted loop playsInline preload="none" onPlaying={() => setReady(true)} className={`${className} ${overPicture ? '[@media(max-aspect-ratio:1/1)]:h-[calc(100%+2px)]' : ''} transition-opacity duration-700 ${poster || ready ? '' : 'opacity-0'}`} />;
   return (
     <>
-      <video ref={ref} src={src} poster={poster} muted loop playsInline preload="none" onPlaying={() => setReady(true)} className={`${className} transition-opacity duration-700 ${poster || ready ? '' : 'opacity-0'}`} />
+      {overPicture ? <div className="absolute inset-0 overflow-clip [@media(max-aspect-ratio:1/1)]:bottom-[2px]">{video}</div> : video}
       <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? playLabel : pauseLabel} className="play-button">
         <svg aria-hidden viewBox="0 0 12 12" className="size-3 fill-current"><path d={paused ? 'M2 0v12l9-6z' : 'M1.5 0h3v12h-3zM7.5 0h3v12h-3z'} /></svg>
       </button>

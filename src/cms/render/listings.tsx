@@ -1,17 +1,18 @@
 import type { CSSProperties } from 'react';
 import CategoryFilter from '@/components/CategoryFilter';
+import { Marker } from '@/components/Marker';
 import SmartLink from '@/components/SmartLink';
 import { listed, type PostSummary } from '@/lib/content';
 import type { Project, Service } from '../collections';
+import { isShown, type Block } from '../blocks';
 import type { Globals } from '../documents';
-import type { BlockProps } from './content';
+import { getServicePage } from '../store';
+import type { BlockProps, Context } from './content';
 import { Backdrop, Frame, Heading, Intro, Picture, RichText, Section, below, formatDate, headlineSize, number, type Level } from './parts';
 
 type Labels = Globals['labels'];
 
 /* ---------- services ---------- */
-const PANELS = ['bg-ink text-white', 'bg-accent-fill text-white', 'bg-ink-2 text-white'];
-
 export async function Services({ block, level, ctx }: BlockProps<'services'>) {
   const services = (await listed('services', ctx.draft)).filter((s) => s.id !== ctx.service?.id);
   if (!services.length) return null;
@@ -28,11 +29,18 @@ export async function Services({ block, level, ctx }: BlockProps<'services'>) {
       </Section>
     );
   }
+  if (layout === 'panels' || layout === 'wall') {
+    return (
+      <Section block={block} flush>
+        <div className="container-page pt-section empty:hidden"><Intro data={block.data} level={level} center={align === 'center'} /></div>
+        {layout === 'panels' ? <ServicePanels services={services} level={item} ctx={ctx} /> : <ServiceWall services={services} level={item} />}
+      </Section>
+    );
+  }
   return (
     <Section block={block}>
       <Intro data={block.data} level={level} center={align === 'center'} />
       {layout === 'list' && <ServiceList services={services} level={item} />}
-      {layout === 'panels' && <ServicePanels services={services} level={item} label={label} />}
       {layout === 'grid' && <ServiceGrid services={services} level={item} label={label} />}
     </Section>
   );
@@ -77,29 +85,44 @@ function ServiceList({ services, level }: { services: Service[]; level: Level })
   );
 }
 
-function ServicePanels({ services, level, label }: { services: Service[]; level: Level; label: string }) {
+// One service per screen, with the picture and the background that open its own page. Every second
+// picture is turned round, so the text changes sides.
+async function ServicePanels({ services, level, ctx }: { services: Service[]; level: Level; ctx: Context }) {
+  const { labels } = ctx.globals;
+  const pages = await Promise.all(services.map((s) => getServicePage(s, ctx.draft)));
   return (
-    <ul className="space-y-16 text-left lg:space-y-28">
-      {services.map((s, i) => (
-        <li key={s.id} className="grid gap-8 lg:grid-cols-12 lg:items-center">
-          <div className={`relative flex aspect-4/3 items-end overflow-clip lg:col-span-7 ${i % 2 ? 'lg:order-last lg:col-start-6' : ''} ${s.image ? '' : PANELS[i % 3]}`}>
-            {s.image ? (
-              <Frame image={s.image} sizes="(min-width: 64rem) 58vw, 100vw" className="size-full" />
-            ) : (
-              <span aria-hidden className="-mb-[0.14em] ml-[0.06em] text-[clamp(9rem,28vw,26rem)] leading-none font-extrabold tracking-tighter">{number(i)}</span>
-            )}
-          </div>
-          <div className={`lg:col-span-4 ${i % 2 ? 'lg:col-start-1' : 'lg:col-start-9'}`}>
-            {s.image && <p className="mb-3 font-semibold text-soft tabular-nums">{number(i)}</p>}
-            <Heading level={level} className="t-h2">{s.title}</Heading>
-            <p className="t-lead mt-5">{s.summary}</p>
-            {s.capabilities.length > 0 && (
-              <ul className="mt-6 grid gap-x-6 gap-y-2 sm:grid-cols-2">
-                {s.capabilities.map((c, k) => <li key={k} className="border-t border-rule pt-2">{c.title}</li>)}
-              </ul>
-            )}
-            {label && <p className="mt-8"><SmartLink href={`/services/${s.slug}`} className="link" aria-label={`${label}: ${s.title}`}>{label}</SmartLink></p>}
-          </div>
+    <ul className="scenes">
+      {services.map((s, i) => {
+        const opening = pages[i].blocks.find((b) => b.type === 'hero' && isShown(b) && b.settings.layout === 'cover' && b.data.image) as Block<'hero'> | undefined;
+        return (
+          <li key={s.id} className="section panel service-panel" data-bg={opening?.settings.background ?? 'black'} data-pin data-turned={i % 2 === 1 || undefined}>
+            {opening ? <Backdrop image={opening.data.image} settings={opening.settings} labels={labels} /> : s.image && <div className="backdrop service-square" data-shade="light"><Picture image={s.image} sizes="(min-width: 64rem) 55vw, 100vw" /></div>}
+            <div className="container-page relative">
+              <p className="service-number">{number(i)}</p>
+              <Heading level={level} className={headlineSize(s.title, 24)}>{s.title}</Heading>
+              <p className="t-lead mt-6 max-w-lg lg:mt-8">{s.summary}</p>
+              {s.capabilities.length > 0 && <ul className="service-parts">{s.capabilities.map((c, k) => <li key={k}>{c.title}</li>)}</ul>}
+              {labels.service && <p className="mt-9"><SmartLink href={`/services/${s.slug}`} className="btn" aria-label={`${labels.service}: ${s.title}`}>{labels.service}</SmartLink></p>}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function ServiceWall({ services, level }: { services: Service[]; level: Level }) {
+  return (
+    <ul className="wall" data-row={services.length < 6 || undefined} style={{ '--n': services.length } as CSSProperties}>
+      {services.map((s) => (
+        <li key={s.id}>
+          <SmartLink href={`/services/${s.slug}`} className="wall-link group on-dark">
+            {s.image && <Frame image={s.image} sizes="(min-width: 64rem) 58vw, 100vw" className="wall-picture" />}
+            <span className="wall-text">
+              <Heading level={level} className="wall-title">{s.title}</Heading>
+              <span className="mt-2 block text-soft">{s.summary}</span>
+            </span>
+          </SmartLink>
         </li>
       ))}
     </ul>
@@ -139,25 +162,38 @@ export async function Projects({ block, level, ctx }: BlockProps<'projects'>) {
       </Section>
     );
   }
+  if (!projects.length) {
+    return (
+      <Section block={block}>
+        <Intro data={intro} level={level} center={align === 'center'} />
+        <Nothing text={empty} level={item} />
+      </Section>
+    );
+  }
   return (
-    <Section block={block}>
-      <Intro data={intro} level={level} center={align === 'center'} />
-      {!projects.length && <RichText text={empty} level={item} className="t-lead max-w-2xl" />}
-      {projects.length > 0 && show === 'all' && (
+    <Section block={block} flush>
+      <div className="py-section">
+        <div className="container-page"><Intro data={intro} level={level} center={align === 'center'} /></div>
         <CategoryFilter
-          items={projects.map((p) => ({ key: p.id, category: p.category, node: <ProjectCard project={p} level={item} label={labels.project} /> }))}
+          items={projects.map((p) => ({ key: p.id, category: p.category, node: <ProjectTile project={p} level={item} label={labels.project} /> }))}
           all={labels.all}
           label={labels.filter}
-          className="project-grid text-left"
+          controls="container-page"
+          className="tiles"
         />
-      )}
+      </div>
     </Section>
   );
 }
 
-function ProjectVisual({ project, sizes }: { project: Project; sizes: string }) {
-  if (!project.cover) return <span aria-hidden className="flex size-full items-end bg-ink p-6 text-white"><span className="t-h2">{project.title}</span></span>;
-  return <Picture image={project.cover} sizes={sizes} className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" />;
+// The message of an empty list. It has the place to itself, so it is large.
+function Nothing({ text, level }: { text: string; level: Level }) {
+  return (
+    <div className="grid gap-10 text-left lg:grid-cols-12">
+      <span aria-hidden className="accent-line lg:col-span-3 lg:mt-7"><Marker /></span>
+      <RichText text={text} level={level} className="nothing lg:col-span-9 lg:col-start-4" />
+    </div>
+  );
 }
 
 // One project per screen. Each panel stays in place while the next one moves over it, if it fits
@@ -183,26 +219,44 @@ function ProjectPanel({ project: p, level, labels }: { project: Project; level: 
   );
 }
 
-function ProjectCard({ project: p, level, label }: { project: Project; level: Level; label: string }) {
+// One of several projects. How large it is depends on its place in the list (scenes.css); its
+// picture keeps close to its own proportions.
+function ProjectTile({ project: p, level, label }: { project: Project; level: Level; label: string }) {
+  const ratio = p.cover ? p.cover.width / p.cover.height : 1.5;
   return (
-    <SmartLink href={`/portfolio/${p.slug}`} className="group block">
-      <span className="frame h-[clamp(16rem,34vw,32rem)]"><ProjectVisual project={p} sizes="(min-width: 64rem) 58vw, 100vw" /></span>
-      <span className="mt-5 block font-semibold text-soft">{p.category}</span>
-      <Heading level={level} className="t-h3 mt-1">{p.title}</Heading>
-      <span className="mt-2 block max-w-xl text-soft">{p.summary}</span>
-      {label && <span className="mt-4 block"><span className="link">{label}</span></span>}
+    <SmartLink href={`/portfolio/${p.slug}`} className="tile group" style={{ '--ratio': ratio } as CSSProperties} data-upright={ratio < 1.2 || undefined}>
+      <span className="tile-picture frame" data-cursor>
+        {p.cover ? <Picture image={p.cover} sizes="(min-width: 48rem) 60vw, 100vw" className="size-full object-cover" /> : <span className="tile-blank"><Marker /></span>}
+        <span aria-hidden className="cursor" />
+      </span>
+      <span className="tile-text">
+        <span className="tile-name">
+          <span className="panel-label"><span>{p.category}</span></span>
+          <Heading level={level} className="tile-title">{p.title}</Heading>
+        </span>
+        <span className="tile-more">
+          <span className="block text-soft">{p.summary}</span>
+          {label && <span className="mt-4 block"><span className="link">{label}</span></span>}
+        </span>
+      </span>
     </SmartLink>
   );
 }
 
+// Up to two others, first those of the same category.
+const relatedTo = <R extends { id: string; category: string }>(record: R, records: R[]) => {
+  const others = records.filter((r) => r.id !== record.id);
+  return [...others.filter((r) => r.category === record.category), ...others.filter((r) => r.category !== record.category)].slice(0, 2);
+};
+
 export function RelatedProjects({ project, projects, labels }: { project: Project; projects: Project[]; labels: Labels }) {
-  const related = projects.filter((p) => p.id !== project.id && p.category === project.category).slice(0, 2);
+  const related = relatedTo(project, projects);
   if (!related.length) return null;
   return (
-    <section className="section" data-bg="mist">
-      <div className="container-page">
-        {labels.relatedProjects && <h2 className="t-h2 mb-12">{labels.relatedProjects}</h2>}
-        <ul className="project-grid">{related.map((p) => <li key={p.id}><ProjectCard project={p} level={below(labels.relatedProjects, 2)} label={labels.project} /></li>)}</ul>
+    <section className="section" data-bg="mist" data-flush>
+      <div className="py-section" data-animate="reveal">
+        {labels.relatedProjects && <h2 className="t-h2 container-page mb-12">{labels.relatedProjects}</h2>}
+        <ul className="tiles" data-related>{related.map((p) => <li key={p.id}><ProjectTile project={p} level={below(labels.relatedProjects, 2)} label={labels.project} /></li>)}</ul>
       </div>
     </section>
   );
@@ -216,16 +270,42 @@ export async function Insights({ block, level, ctx }: BlockProps<'insights'>) {
   const { show, align } = block.settings;
   const { labels } = ctx.globals;
   const item = below(intro.title, level);
-  const card = (p: PostSummary) => <ArticleCard post={p} level={item} label={labels.article} />;
+  if (!posts.length || show === 'latest') {
+    return (
+      <Section block={block}>
+        <Intro data={intro} level={level} center={align === 'center'} />
+        {posts.length ? <ul className="article-lead text-left">{posts.slice(0, 3).map((p) => <li key={p.id}><ArticleCard post={p} level={item} label={labels.article} /></li>)}</ul> : <Nothing text={empty} level={item} />}
+      </Section>
+    );
+  }
   return (
-    <Section block={block}>
-      <Intro data={intro} level={level} center={align === 'center'} />
-      {!posts.length && <RichText text={empty} level={item} className="t-lead max-w-2xl" />}
-      {posts.length > 0 && show === 'latest' && <ul className="article-lead text-left">{posts.slice(0, 3).map((p) => <li key={p.id}>{card(p)}</li>)}</ul>}
-      {posts.length > 0 && show === 'all' && (
-        <CategoryFilter items={posts.map((p) => ({ key: p.id, category: p.category, node: card(p) }))} all={labels.all} label={labels.filter} className="article-grid text-left" />
-      )}
+    <Section block={block} flush>
+      <div className="py-section">
+        <div className="container-page"><Intro data={intro} level={level} center={align === 'center'} /></div>
+        <CategoryFilter
+          items={posts.map((p) => ({ key: p.id, category: p.category, node: <Story post={p} level={item} label={labels.article} /> }))}
+          all={labels.all}
+          label={labels.filter}
+          controls="container-page"
+          className="stories"
+        />
+      </div>
     </Section>
+  );
+}
+
+// One of all articles. The first one is laid out like the cover of a magazine (scenes.css).
+function Story({ post: p, level, label }: { post: PostSummary; level: Level; label: string }) {
+  return (
+    <SmartLink href={`/insights/${p.slug}`} className="story group">
+      {p.cover && <Frame image={p.cover} sizes="(min-width: 48rem) 60vw, 100vw" className="story-picture" />}
+      <span className="story-text">
+        <span className="story-facts"><span className="panel-label"><span>{p.category}</span></span><time dateTime={p.published_at}>{formatDate(p.published_at)}</time></span>
+        <Heading level={level} className="story-title">{p.title}</Heading>
+        <span className="mt-4 block max-w-xl text-soft">{p.excerpt}</span>
+        {label && <span className="mt-5 block"><span className="link">{label}</span></span>}
+      </span>
+    </SmartLink>
   );
 }
 
@@ -248,8 +328,7 @@ function ArticleCard({ post: p, level, label }: { post: PostSummary; level: Leve
 }
 
 export function RelatedArticles({ post, posts, labels }: { post: PostSummary; posts: PostSummary[]; labels: Labels }) {
-  const others = posts.filter((p) => p.id !== post.id);
-  const related = [...others.filter((p) => p.category === post.category), ...others.filter((p) => p.category !== post.category)].slice(0, 2);
+  const related = relatedTo(post, posts);
   if (!related.length) return null;
   return (
     <section className="section" data-bg="mist">

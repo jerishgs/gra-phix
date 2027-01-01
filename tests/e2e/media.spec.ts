@@ -60,7 +60,7 @@ test('the artwork made for the website is always in the library', async ({ page 
     await file.scrollIntoViewIfNeeded();
     await expect.poll(() => file.locator('img, video').evaluate((el) => (el as HTMLImageElement).naturalWidth || (el as HTMLVideoElement).videoWidth), path).toBeGreaterThan(0);
   }
-  await page.getByLabel('Search files').fill('cut from a block');
+  await page.getByLabel('Search files').fill('red among many');
   const list = page.locator('ul button[aria-pressed]');
   await expect(list).toHaveCount(1);
   await list.click();
@@ -96,7 +96,7 @@ test('images and videos in a project reach the website, and are protected while 
   await page.getByRole('dialog').getByRole('button', { name: /project-cover\.png/ }).click(); // reuse from the library
   await page.getByRole('button', { name: 'Add image' }).click();
   await page.getByRole('group', { name: 'Image (required)' }).getByRole('button', { name: 'Choose image' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: /Diamond cut from a block/ }).click(); // or from the site's own artwork
+  await page.getByRole('dialog').getByRole('button', { name: /^One red among many/ }).click(); // or from the site's own artwork
   await saved(page);
   await expect(preview(page).getByAltText('The finished cover')).toBeVisible();
   await publish(page);
@@ -104,7 +104,7 @@ test('images and videos in a project reach the website, and are protected while 
   await page.goto('/portfolio/picture-project');
   const cover = page.getByAltText('The finished cover');
   await expect.poll(() => cover.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
-  await expect(page.locator('main img[src*="art%2Fbranding.jpg"]')).toHaveCount(1);
+  await expect(page.locator('main img[src*="art%2Fglance.jpg"]')).toHaveCount(1);
   await expect.poll(() => html(page, '/portfolio/picture-project')).toMatch(/property="og:image" content="[^"]+\.png"/);
 
   await page.goto('/admin/media');

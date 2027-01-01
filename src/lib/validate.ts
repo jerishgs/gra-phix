@@ -7,6 +7,9 @@ export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE = /^\+?[0-9][0-9 ()-]{6,18}[0-9]$/;
 const WEBSITE = /^(https?:\/\/)?[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i;
 
+// The longest text of each field. The form stops there too, so nothing is cut off unseen.
+export const LIMITS = { name: 100, email: 254, phone: 25, company: 120, website: 200, service: 120, budget: 60, message: 2000 } as const satisfies Record<keyof EnquiryInput, number>;
+
 const clean = (v: unknown, max: number) =>
   typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max) : '';
 
@@ -14,16 +17,7 @@ export function validateEnquiry(raw: unknown): ValidationResult {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   // Service and budget choices are edited in the admin, and a page left open may still offer
   // older ones, so any short text is accepted for both.
-  const data: EnquiryInput = {
-    name: clean(r.name, 100),
-    email: clean(r.email, 254),
-    phone: clean(r.phone, 25),
-    company: clean(r.company, 120),
-    website: clean(r.website, 200),
-    service: clean(r.service, 120),
-    budget: clean(r.budget, 60),
-    message: clean(r.message, 2000),
-  };
+  const data = Object.fromEntries(Object.entries(LIMITS).map(([field, max]) => [field, clean(r[field], max)])) as EnquiryInput;
   const errors: Partial<Record<keyof EnquiryInput, string>> = {};
   if (data.name.length < 2) errors.name = 'Please enter your full name.';
   if (!EMAIL.test(data.email)) errors.email = 'Please enter a valid email address.';

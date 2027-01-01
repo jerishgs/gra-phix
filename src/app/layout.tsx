@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { SITE_URL } from '@/lib/seo';
 import './globals.css';
+import './scenes.css';
 
 // Manrope as one family of two files: the first is loaded with every page, the second only when
 // a page uses one of its signs, such as the rupee sign.

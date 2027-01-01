@@ -90,6 +90,21 @@ test('statistics stay hidden until they are entered and switched on', async ({ p
   await refreshed(page, '/', 'Test projects');
   await page.goto('/');
   const figure = page.locator('#impact strong');
+  // It counts up once it comes into view, and ends on exactly what was entered.
+  await expect(page.locator('.loader')).toBeHidden();
+  await expect(figure).toHaveText('1,250,000+');
+  await figure.evaluate((el) => {
+    const counted: string[] = [];
+    Object.assign(window, { counted });
+    new MutationObserver(() => counted.push(el.textContent!)).observe(el, { childList: true, characterData: true, subtree: true });
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+  });
+  const counted = () => page.evaluate(() => (window as unknown as { counted: string[] }).counted);
+  await expect.poll(async () => (await counted()).at(-1)).toBe('1,250,000+');
+  const values = (await counted()).map((text) => Number(text.replace(/[^\d-]/g, '')));
+  expect(values[0]).toBe(0);
+  expect(values.length).toBeGreaterThan(10);
+  expect(values).toEqual([...values].sort((a, b) => a - b));
   for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     const size = () => figure.evaluate((el) => ({ over: el.scrollWidth - el.clientWidth, lines: Math.round(el.clientHeight / parseFloat(getComputedStyle(el).fontSize)) }));

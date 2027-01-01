@@ -6,7 +6,7 @@ import { mediaUrl } from '@/lib/media-url';
 import type { Block, BlockType } from '../blocks';
 import type { Globals } from '../documents';
 import type { ImageValue, LinkValue } from '../fields';
-import { parseMarkdown, type Inline } from '../markdown';
+import { parseMarkdown, plainText, type Inline } from '../markdown';
 
 export type Level = 1 | 2 | 3 | 4;
 type Tag = 'h1' | 'h2' | 'h3' | 'h4';
@@ -24,15 +24,18 @@ export const headlineSize = (title: string, most = 34) => (title.length <= most 
 
 export const number = (i: number) => String(i + 1).padStart(2, '0');
 
+// Words that light up while they are scrolled into place.
+export const Lit = ({ children }: { children: string }) => <span className="lit">{children}</span>;
+
 // The settings come from the admin's design controls.
-export function Section({ block, children, backdrop, dark, flush }: { block: Pick<Block<BlockType>, 'id' | 'settings'>; children: ReactNode; backdrop?: ReactNode; dark?: boolean; flush?: boolean }) {
+export function Section({ block, children, backdrop, flush }: { block: Pick<Block<BlockType>, 'id' | 'settings'>; children: ReactNode; backdrop?: ReactNode; flush?: boolean }) {
   const { background, height, align, animation, desktop, mobile } = block.settings;
   return (
     <section
       id={block.id}
       className="section"
       data-flush={flush || undefined}
-      data-bg={dark ? 'black' : background}
+      data-bg={background}
       data-height={height}
       data-align={align}
       data-hide={!desktop ? 'desktop' : !mobile ? 'mobile' : undefined}
@@ -56,15 +59,16 @@ export function Frame({ image, sizes, className = '', drift }: { image: ImageVal
   return <span className={`frame ${className}`} data-drift={drift || undefined}><Picture image={image} sizes={sizes} className="size-full object-cover" /></span>;
 }
 
-const FOCUS = { center: 'object-center', left: 'object-left', 'left-center': 'object-[33%_50%]', 'right-center': 'object-[66%_50%]', right: 'object-right' };
+const FOCUS = { center: 'object-center', left: 'object-left', 'left-center': 'object-[33%_50%]', 'right-center': 'object-[66%_50%]', 'right-third': 'object-[88%_50%]', right: 'object-right' };
 
-// A picture, or a silent video on top of it, behind the text of a section.
+// A picture, or a silent video on top of it, behind the text of a section. Its shade has the
+// colour of the section.
 export function Backdrop({ image, video, settings, labels, first }: { image: ImageValue | null; video?: ImageValue | null; settings: { shade: string; focus: keyof typeof FOCUS }; labels: Globals['labels']; first?: boolean }) {
   const fill = `absolute inset-0 size-full object-cover ${FOCUS[settings.focus]}`;
   return (
-    <div className="backdrop" data-shade={settings.shade}>
+    <div className="backdrop" data-shade={settings.shade} data-focus={settings.focus}>
       {image && <Picture image={image} sizes="(max-aspect-ratio: 1/1) 180vw, 100vw" className={fill} first={first} />}
-      {video && <LoopVideo src={mediaUrl(video.path)} className={fill} playLabel={labels.play} pauseLabel={labels.pause} />}
+      {video && <LoopVideo src={mediaUrl(video.path)} className={fill} overPicture={!!image} playLabel={labels.play} pauseLabel={labels.pause} />}
     </div>
   );
 }
@@ -77,6 +81,19 @@ export function TextLink({ link }: { link: LinkValue }) {
 
 export function Button({ link, outline }: { link: LinkValue; outline?: boolean }) {
   return isFilled(link) ? <SmartLink href={link.href} className={outline ? 'btn btn-outline' : 'btn'}>{link.label}</SmartLink> : null;
+}
+
+// The way back to a list. It is named like the list's link in the header.
+export const placeName = (globals: Globals, page: { name: string; path: string }) => globals.header.nav.find((n) => n.link.href === page.path)?.link.label || page.name;
+
+export function Breadcrumb({ to, name, here }: { to: string; name: string; here: string }) {
+  return (
+    <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-x-3 font-semibold lg:mb-10">
+      <SmartLink href={to} className="link">{name}</SmartLink>
+      <span aria-hidden className="pb-[0.4rem] text-soft">/</span>
+      <span className="pb-[0.4rem] text-soft">{here}</span>
+    </nav>
+  );
 }
 
 // Headline on the left, supporting text and link in a narrower column on the right, or all of it
@@ -129,12 +146,24 @@ export function RichText({ text, level, className = '' }: { text: string; level:
             return <List key={i}>{n.items.map((item, k) => <li key={k}>{inline(item)}</li>)}</List>;
           }
           case 'image':
-            return <Picture key={i} image={{ id: '', ...n }} sizes="(min-width: 64rem) 48rem, 100vw" className="h-auto w-full" />;
+            return <Picture key={i} image={{ id: '', ...n }} sizes="(min-width: 64rem) 60rem, 100vw" className={n.width > n.height ? 'landscape' : 'upright'} />;
           case 'rule':
             return <hr key={i} />;
         }
       })}
     </div>
+  );
+}
+
+// Links to the headings of a text that has several. Motion.tsx marks the one that is being read.
+export function Contents({ text, label }: { text: string; label: string }) {
+  const headings = parseMarkdown(text).flatMap((n) => (n.type === 'heading' && n.level === 2 ? [{ id: n.id, title: plainText(n.children) }] : []));
+  if (!label || headings.length < 2) return null;
+  return (
+    <nav aria-label={label} className="toc">
+      <p>{label}</p>
+      <ol>{headings.map((h) => <li key={h.id}><a href={`#${h.id}`}>{h.title}</a></li>)}</ol>
+    </nav>
   );
 }
 
