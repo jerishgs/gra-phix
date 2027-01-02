@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { getImageProps } from 'next/image';
 import LoopVideo from '@/components/LoopVideo';
 import { Marker } from '@/components/Marker';
 import { mediaUrl } from '@/lib/media-url';
@@ -119,7 +120,9 @@ export function WideImage({ block }: BlockProps<'image'>) {
 export function VideoShowcase({ block, level, ctx }: BlockProps<'video'>) {
   const { title, text, video, poster } = block.data;
   if (!video) return null;
-  const shared = { src: mediaUrl(video.path), poster: poster ? mediaUrl(poster.path) : undefined, className: 'size-full object-cover' };
+  // In a size for all screens: a video can name only one file.
+  const still = poster && getImageProps({ src: mediaUrl(poster.path), alt: '', width: 960, height: Math.round((960 * poster.height) / poster.width) }).props.src;
+  const shared = { src: mediaUrl(video.path), poster: still ?? undefined, className: 'size-full object-cover' };
   return (
     <Section block={block}>
       <Intro data={{ title, text }} level={level} center={block.settings.align === 'center'} />

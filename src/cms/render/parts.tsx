@@ -3,6 +3,7 @@ import Img from '@/components/Img';
 import LoopVideo from '@/components/LoopVideo';
 import SmartLink from '@/components/SmartLink';
 import { mediaUrl } from '@/lib/media-url';
+import { phoneCut } from '../artwork';
 import type { Block, BlockType } from '../blocks';
 import type { Globals } from '../documents';
 import type { ImageValue, LinkValue } from '../fields';
@@ -76,10 +77,11 @@ const FOCUS = { center: 'object-center', left: 'object-left', 'left-center': 'ob
 // colour of the section.
 export function Backdrop({ image, video, settings, labels, first }: { image: ImageValue | null; video?: ImageValue | null; settings: { shade: string; focus: keyof typeof FOCUS }; labels: Globals['labels']; first?: boolean }) {
   const fill = `absolute inset-0 size-full object-cover ${FOCUS[settings.focus]}`;
+  const cut = video && phoneCut(video.path, settings.focus);
   return (
     <div className="backdrop" data-shade={settings.shade} data-focus={settings.focus}>
       {image && <Picture image={image} sizes="(max-aspect-ratio: 1/1) 180vw, 100vw" className={fill} first={first} />}
-      {video && <LoopVideo src={mediaUrl(video.path)} className={fill} overPicture={!!image} playLabel={labels.play} pauseLabel={labels.pause} />}
+      {video && <LoopVideo src={mediaUrl(video.path)} phoneSrc={cut ? `/${cut}` : undefined} className={fill} overPicture={!!image} playLabel={labels.play} pauseLabel={labels.pause} />}
     </div>
   );
 }

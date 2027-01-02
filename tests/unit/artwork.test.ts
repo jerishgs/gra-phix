@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { ARTWORK, fileUrl, isArtwork } from '../../src/cms/artwork.ts';
+import { ARTWORK, PHONE_CUTS, fileUrl, isArtwork, phoneCut } from '../../src/cms/artwork.ts';
 import { cleanMedia } from '../../src/cms/fields.ts';
 import { parseMarkdown } from '../../src/cms/markdown.ts';
 
@@ -20,7 +20,7 @@ function sizeOf(data: Buffer, path: string): { width: number; height: number } {
 }
 
 test('the artwork list matches the files in public/art', () => {
-  assert.deepEqual(readdirSync(file('art')).map((f) => `art/${f}`).sort(), ARTWORK.map((a) => a.path).sort());
+  assert.deepEqual(readdirSync(file('art')).map((f) => `art/${f}`).sort(), [...ARTWORK.map((a) => a.path), ...PHONE_CUTS.map((c) => c.cut)].sort());
   for (const a of ARTWORK) {
     const data = readFileSync(file(a.path));
     assert.deepEqual({ ...sizeOf(data, a.path), size: data.length }, { width: a.width, height: a.height, size: a.size }, a.path);
@@ -33,6 +33,12 @@ test('artwork can be used wherever an uploaded file can', () => {
   for (const { id, path, alt, width, height } of ARTWORK) assert.deepEqual(cleanMedia({ id, path, alt, width, height }), { id, path, alt, width, height });
   const [node] = parseMarkdown('![A spiral](media:art/hero.jpg?w=2400&h=1350)');
   assert.deepEqual(node, { type: 'image', path: 'art/hero.jpg', alt: 'A spiral', width: 2400, height: 1350 });
+});
+
+test('a video has a smaller cut for phones only where it shows the same part as the picture', () => {
+  assert.equal(phoneCut('art/hero.mp4', 'right-center'), 'art/hero-phone.mp4');
+  assert.equal(phoneCut('art/hero.mp4', 'center'), undefined);
+  assert.equal(phoneCut('2026/upload.mp4', 'right-center'), undefined);
 });
 
 test('only the listed artwork is served from the site itself', () => {

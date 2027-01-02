@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContextOptions } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContextOptions, type Request } from '@playwright/test';
 import { html } from './helpers';
 
 // Limits that keep the website as fast as it is. All sizes are compressed, in KB.
@@ -8,11 +8,11 @@ const PAGES = ['/', '/services', '/services/branding', '/portfolio', '/insights'
 // Everything a first visitor of a page loads.
 async function visit(browser: Browser, path: string, options: BrowserContextOptions = {}) {
   const page = await (await browser.newContext(options)).newPage();
-  const files: { url: string; type: string; size: Promise<number> }[] = [];
-  page.on('requestfinished', (r) => files.push({ url: r.url(), type: r.resourceType(), size: r.sizes().then((s) => s.responseBodySize / 1024) }));
+  const files: Request[] = [];
+  page.on('requestfinished', (r) => files.push(r));
   await page.goto(`http://localhost:3200${path}`, { waitUntil: 'load' });
-  const weight = async (type: string) => (await Promise.all(files.filter((f) => f.type === type).map((f) => f.size))).reduce((a, b) => a + b, 0);
-  return { page, files, weight };
+  const weight = async (type: string) => (await Promise.all(files.filter((r) => r.resourceType() === type).map((r) => r.sizes()))).reduce((sum, s) => sum + s.responseBodySize / 1024, 0);
+  return { page, weight };
 }
 
 test('the scripts and styles of every page stay small', async ({ browser }) => {
@@ -31,4 +31,45 @@ test('what is seen first is asked for first: the logo and the picture at the top
     expect(first, path).toContain('graphix-logo-white.svg');
     expect(first, path).toContain(picture);
   }
+});
+
+// Too small looks blurred, too large takes longer. In between are the steps of next.config.mjs.
+test('pictures arrive in about the size they are shown in', async ({ browser }) => {
+  for (const path of ['/', '/about', '/services/graphic-design', '/services/social-media-management', '/services/website-development', '/insights']) {
+    const { page } = await visit(browser, path, { viewport: { width: 1440, height: 900 } });
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight) {
+        scrollTo({ top: y, behavior: 'instant' });
+        await new Promise(requestAnimationFrame);
+      }
+    });
+    await page.waitForLoadState('networkidle');
+    const off = await page.evaluate(() => [...document.images].filter((i) => i.offsetWidth && i.currentSrc.includes('/_next/image')).flatMap((i) => {
+      const [width, height] = ['width', 'height'].map((side) => Number(i.getAttribute(side)));
+      const shown = Math.max(i.offsetWidth, (i.offsetHeight * width) / height); // what does not fit into the frame is cut off
+      const loaded = Math.min(width, Number(new URL(i.currentSrc).searchParams.get('w')));
+      return loaded < 0.8 * Math.min(shown, width) || loaded > 1.8 * shown ? [`${i.currentSrc.match(/[\w-]+\.jpg/)}: ${loaded} instead of ${Math.round(shown)}`] : [];
+    }));
+    expect(off, path).toEqual([]);
+    await page.context().close();
+  }
+});
+
+test('phones get a smaller video, also after they were turned', async ({ browser }) => {
+  const { page } = await visit(browser, '/', { viewport: { width: 390, height: 664 } });
+  const videos: string[] = [];
+  page.on('request', (r) => r.url().endsWith('.mp4') && videos.push(r.url()));
+  const video = page.locator('#hero video');
+  const playing = () => video.evaluate((v: HTMLVideoElement) => `${v.currentSrc.split('/').at(-1)} ${v.paused ? 'paused' : 'plays'}`);
+  await expect.poll(playing).toBe('hero-phone.mp4 plays');
+  expect(videos.filter((v) => v.endsWith('/hero.mp4'))).toEqual([]);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(playing).toBe('hero.mp4 plays');
+  await page.context().close();
+});
+
+test('browsers keep pictures, the video and the logo', async ({ request }) => {
+  const days = async (path: string) => Number((await request.get(path)).headers()['cache-control'].match(/max-age=(\d+)/)?.[1]) / 86400;
+  for (const path of ['/art/hero.mp4', '/logo/graphix-logo-white.svg', '/favicon.svg']) expect(await days(path), path).toBeGreaterThanOrEqual(7);
+  expect(await days('/_next/image?url=%2Fart%2Fhero.jpg&w=640&q=75')).toBeGreaterThanOrEqual(30);
 });

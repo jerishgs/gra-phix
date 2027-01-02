@@ -1,8 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 const connection = () => (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+
+// On these screens the picture is hardly wider than high (globals.css).
+const upright = () => window.matchMedia('(max-aspect-ratio: 7/10)');
+const onTurn = (turned: () => void) => {
+  const query = upright();
+  query.addEventListener('change', turned);
+  return () => query.removeEventListener('change', turned);
+};
 
 // Silent looping video. It is loaded only once the page itself has finished, and never for people
 // who asked for less motion or less data: they keep the picture behind it, and may still press
@@ -10,10 +18,12 @@ const connection = () => (navigator as Navigator & { connection?: { saveData?: b
 // Search engines judge the speed of a page by when its largest element appeared. Over a picture that
 // ends before the screen does, the video ends two pixels earlier, so that the picture, which is there
 // first, stays the largest. What fills the whole screen does not count.
-export default function LoopVideo({ src, poster, className = '', overPicture, playLabel, pauseLabel }: { src: string; poster?: string; className?: string; overPicture?: boolean; playLabel: string; pauseLabel: string }) {
+export default function LoopVideo({ src: wide, phoneSrc, poster, className = '', overPicture, playLabel, pauseLabel }: { src: string; phoneSrc?: string; poster?: string; className?: string; overPicture?: boolean; playLabel: string; pauseLabel: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(true);
   const [ready, setReady] = useState(false);
+  const phone = useSyncExternalStore(onTurn, () => upright().matches, () => false);
+  const src = (phone && phoneSrc) || wide;
 
   useEffect(() => {
     const { saveData, effectiveType = '4g' } = connection() ?? {};
@@ -35,7 +45,7 @@ export default function LoopVideo({ src, poster, className = '', overPicture, pl
     });
     observer.observe(video);
     return () => observer.disconnect();
-  }, [paused]);
+  }, [paused, src]);
 
   const video = <video ref={ref} src={src} poster={poster} muted loop playsInline preload="none" onPlaying={() => setReady(true)} className={`${className} ${overPicture ? '[@media(max-aspect-ratio:1/1)]:h-[calc(100%+2px)]' : ''} transition-opacity duration-700 ${poster || ready ? '' : 'opacity-0'}`} />;
   return (

@@ -114,10 +114,10 @@ async function ServicePanels({ services, level, ctx }: { services: Service[]; le
 function ServiceWall({ services, level }: { services: Service[]; level: Level }) {
   return (
     <ul className="wall" data-row={services.length < 6 || undefined} style={{ '--n': services.length } as CSSProperties}>
-      {services.map((s) => (
+      {services.map((s, i) => (
         <li key={s.id}>
           <SmartLink href={`/services/${s.slug}`} className="wall-link group on-dark">
-            {s.image && <Frame image={s.image} sizes="(min-width: 64rem) 58vw, 100vw" className="wall-picture" />}
+            {s.image && <Frame image={s.image} sizes={`(min-width: 64rem) ${!i && services.length > 5 ? 58 : 50}vw, 100vw`} className="wall-picture" />}
             <span className="wall-text">
               <Heading level={level} className="wall-title">{s.title}</Heading>
               <span className="mt-2 block text-soft">{s.summary}</span>
@@ -175,7 +175,7 @@ export async function Projects({ block, level, ctx }: BlockProps<'projects'>) {
       <div className="py-section">
         <div className="container-page"><Intro data={intro} level={level} center={align === 'center'} /></div>
         <CategoryFilter
-          items={projects.map((p) => ({ key: p.id, category: p.category, node: <ProjectTile project={p} level={item} label={labels.projectTile} /> }))}
+          items={projects.map((p, i) => ({ key: p.id, category: p.category, node: <ProjectTile project={p} level={item} label={labels.projectTile} wide={i % 5 === 0} /> }))}
           all={labels.all}
           label={labels.filter}
           controls="container-page"
@@ -221,12 +221,12 @@ function ProjectPanel({ project: p, level, labels }: { project: Project; level: 
 
 // One of several projects. How large it is depends on its place in the list (scenes.css); its
 // picture keeps close to its own proportions.
-function ProjectTile({ project: p, level, label }: { project: Project; level: Level; label: string }) {
+function ProjectTile({ project: p, level, label, wide }: { project: Project; level: Level; label: string; wide?: boolean }) {
   const ratio = p.cover ? p.cover.width / p.cover.height : 1.5;
   return (
     <SmartLink href={`/portfolio/${p.slug}`} className="tile group" style={{ '--ratio': ratio } as CSSProperties} data-upright={ratio < 1.2 || undefined}>
       <span className="tile-picture frame" data-cursor>
-        {p.cover ? <Picture image={p.cover} sizes="(min-width: 48rem) 60vw, 100vw" className="size-full object-cover" /> : <span className="tile-blank"><Marker /></span>}
+        {p.cover ? <Picture image={p.cover} sizes={wide ? '100vw' : '(min-width: 48rem) 60vw, 100vw'} className="size-full object-cover" /> : <span className="tile-blank"><Marker /></span>}
         <span aria-hidden className="cursor" />
       </span>
       <span className="tile-text">
@@ -274,7 +274,7 @@ export async function Insights({ block, level, ctx }: BlockProps<'insights'>) {
     return (
       <Section block={block}>
         <Intro data={intro} level={level} center={align === 'center'} />
-        {posts.length ? <ul className="article-lead text-left">{posts.slice(0, 3).map((p) => <li key={p.id}><ArticleCard post={p} level={item} label={labels.article} /></li>)}</ul> : <Nothing text={empty} level={item} />}
+        {posts.length ? <ul className="article-lead text-left">{posts.slice(0, 3).map((p, i) => <li key={p.id}><ArticleCard post={p} level={item} label={labels.article} sizes={`(min-width: 64rem) ${i ? 31 : 54}vw, 92vw`} /></li>)}</ul> : <Nothing text={empty} level={item} />}
       </Section>
     );
   }
@@ -283,7 +283,7 @@ export async function Insights({ block, level, ctx }: BlockProps<'insights'>) {
       <div className="py-section">
         <div className="container-page"><Intro data={intro} level={level} center={align === 'center'} /></div>
         <CategoryFilter
-          items={posts.map((p) => ({ key: p.id, category: p.category, node: <Story post={p} level={item} label={labels.story} /> }))}
+          items={posts.map((p, i) => ({ key: p.id, category: p.category, node: <Story post={p} level={item} label={labels.story} wide={!i} /> }))}
           all={labels.all}
           label={labels.filter}
           controls="container-page"
@@ -295,10 +295,10 @@ export async function Insights({ block, level, ctx }: BlockProps<'insights'>) {
 }
 
 // One of all articles. The first one is laid out like the cover of a magazine (scenes.css).
-function Story({ post: p, level, label }: { post: PostSummary; level: Level; label: string }) {
+function Story({ post: p, level, label, wide }: { post: PostSummary; level: Level; label: string; wide: boolean }) {
   return (
     <SmartLink href={`/insights/${p.slug}`} className="story group">
-      {p.cover && <Frame image={p.cover} sizes="(min-width: 48rem) 60vw, 100vw" className="story-picture" />}
+      {p.cover && <Frame image={p.cover} sizes={wide ? '100vw' : '(min-width: 48rem) 60vw, 100vw'} className="story-picture" />}
       <span className="story-text">
         <span className="story-facts"><span className="panel-label"><span>{p.category}</span></span><time dateTime={p.published_at}>{formatDate(p.published_at)}</time></span>
         <Heading level={level} className="story-title">{p.title}</Heading>
@@ -309,12 +309,12 @@ function Story({ post: p, level, label }: { post: PostSummary; level: Level; lab
   );
 }
 
-function ArticleCard({ post: p, level, label }: { post: PostSummary; level: Level; label: string }) {
+function ArticleCard({ post: p, level, label, sizes }: { post: PostSummary; level: Level; label: string; sizes: string }) {
   return (
     <SmartLink href={`/insights/${p.slug}`} className="article group block border-t-2 border-fg pt-5">
       {p.cover && (
         <span className="frame mb-6 aspect-16/10">
-          <Picture image={p.cover} sizes="(min-width: 64rem) 58vw, 100vw" className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" />
+          <Picture image={p.cover} sizes={sizes} className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" />
         </span>
       )}
       <span className="block">
@@ -334,7 +334,7 @@ export function RelatedArticles({ post, posts, labels }: { post: PostSummary; po
     <section className="section" data-bg="mist">
       <div className="container-page">
         {labels.relatedArticles && <h2 className="t-h2 mb-12">{labels.relatedArticles}</h2>}
-        <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2">{related.map((p) => <li key={p.id}><ArticleCard post={p} level={below(labels.relatedArticles, 2)} label={labels.article} /></li>)}</ul>
+        <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2">{related.map((p) => <li key={p.id}><ArticleCard post={p} level={below(labels.relatedArticles, 2)} label={labels.article} sizes="(min-width: 40rem) 45vw, 92vw" /></li>)}</ul>
       </div>
     </section>
   );

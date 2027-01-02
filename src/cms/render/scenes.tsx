@@ -57,6 +57,9 @@ export function Chain({ block, level }: BlockProps<'chain'>) {
   );
 }
 
+// In the moving row (scenes.css) a picture takes 63 % of the height of the screen, every second one 52 %.
+const gallerySizes = (ratio: number, i: number) => `(min-width: 64rem) and (min-aspect-ratio: 1/1) ${Math.round((i % 2 ? 52 : 63) * ratio)}vh, (min-width: 48rem) ${Math.round(42 * ratio)}vw, ${ratio < 1 ? 76 : 100}vw`;
+
 export function Gallery({ block, level }: BlockProps<'gallery'>) {
   const { items, ...intro } = block.data;
   const item = below(intro.title, level);
@@ -72,7 +75,7 @@ export function Gallery({ block, level }: BlockProps<'gallery'>) {
             <ul>
               {items.map(({ image, title, text }, i) => image && (
                 <li key={i} style={{ '--ratio': frameRatio(image) } as CSSProperties} data-upright={image.height > image.width || undefined}>
-                  <Frame image={image} sizes="(min-width: 64rem) 60vw, 86vw" className="gallery-picture" />
+                  <Frame image={image} sizes={gallerySizes(frameRatio(image), i)} className="gallery-picture" />
                   <div className="gallery-text">
                     {title && <Heading level={item} className="t-h3">{title}</Heading>}
                     {text && <p className="text-soft">{text}</p>}
@@ -174,7 +177,7 @@ export function Identity({ block, level, ctx }: BlockProps<'identity'>) {
           <ul className="board-uses" style={{ '--n': images.length } as CSSProperties}>
             {images.map(({ image, caption }, i) => image && (
               <li key={i}>
-                <span className="frame"><Picture image={image} sizes="(min-width: 64rem) 60vw, 100vw" className="size-full object-cover" /></span>
+                <span className="frame"><Picture image={image} sizes={`(min-width: 48rem) ${Math.round(42 * frameRatio(image))}vw, 100vw`} className="size-full object-cover" /></span>
                 {caption && <p className="board-caption">{caption}</p>}
               </li>
             ))}
@@ -233,10 +236,10 @@ export function Devices({ block, level }: BlockProps<'devices'>) {
           {desktop && (
             <div className="browser">
               <p className="browser-bar"><Marker /><span>{address}</span></p>
-              <div className="browser-page"><Picture image={desktop} sizes="(min-width: 64rem) 75vw, 100vw" /></div>
+              <div className="browser-page"><Picture image={desktop} sizes="(min-width: 104rem) 87rem, (min-width: 48rem) 83vw, 91vw" /></div>
             </div>
           )}
-          {phone && <div className="handheld"><div className="handheld-page"><Picture image={phone} sizes="(min-width: 64rem) 20rem, 45vw" /></div></div>}
+          {phone && <div className="handheld"><div className="handheld-page"><Picture image={phone} sizes="(min-width: 104rem) 19rem, (min-width: 48rem) 20vw, 30vw" /></div></div>}
         </div>
         {caption && <figcaption className="mt-8 text-sm text-soft">{caption}</figcaption>}
       </figure>

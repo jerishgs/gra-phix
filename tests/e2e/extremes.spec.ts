@@ -80,6 +80,7 @@ for (const most of [false, true]) {
       await preview(page, `sections-${most ? 'most' : 'least'}-${part}`, blocks, async () => {
         // Sections about clients, for example, show what is kept elsewhere, or nothing.
         for (const { id, type } of blocks) if (!('source' in BLOCKS[type])) await expect(page.locator(`#${id}`)).toBeVisible();
+        await expect(page.locator('img[src^="/art/"], video[poster^="/art/"]')).toHaveCount(0); // every picture comes in a fitting size
         for (const width of [320, 390, 768, 1024, 1440, 1920]) {
           await resize(page, width, 900);
           expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${width}`).toBeLessThanOrEqual(0);

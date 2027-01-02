@@ -102,6 +102,8 @@ test.describe('for visitors', () => {
       expect(await page.evaluate(() => (window as unknown as { largest: string[] }).largest.at(-1)), `at ${viewport.width}`).toBe(viewport.width < viewport.height ? 'IMG' : 'H1'); // what fills the screen does not count
       const [below, above] = await Promise.all(['img', 'video'].map((tag) => page.locator(`#hero .backdrop ${tag}`).boundingBox()));
       expect(above).toEqual(below); // and both show the same crop
+      // The smaller cut of the video for upright screens is wide enough for what they show of it.
+      if (viewport.width < viewport.height) expect(await video.evaluate((v: HTMLVideoElement) => v.videoWidth / v.videoHeight)).toBeGreaterThanOrEqual(above!.width / above!.height);
       await page.close();
     }
   });

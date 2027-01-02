@@ -54,6 +54,11 @@ export const ARTWORK: readonly MediaItem[] = [
   art(40, 'site-phone.jpg', 'This website on a phone', 'The Services page of this website from top to bottom on a phone', [780, 12428], 894673),
 ];
 
+// Upright screens show only a part of a wide video. They get that part as a smaller file of its own, which
+// fits only as long as the same part of the picture is kept in view (FOCUS in render/parts.tsx).
+export const PHONE_CUTS = [{ video: 'art/hero.mp4', focus: 'right-center', cut: 'art/hero-phone.mp4' }];
+export const phoneCut = (video: string, focus: string) => PHONE_CUTS.find((c) => c.video === video && c.focus === focus)?.cut;
+
 const PATHS = new Set(ARTWORK.map((a) => a.path));
 export const isArtwork = (path: string) => PATHS.has(path);
 
