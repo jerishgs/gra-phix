@@ -15,11 +15,11 @@ async function visit(browser: Browser, path: string, options: BrowserContextOpti
   return { page, files, weight };
 }
 
-test('the scripts of every page stay small', async ({ browser }) => {
+test('the scripts and styles of every page stay small', async ({ browser }) => {
   for (const path of PAGES) {
     const { page, weight } = await visit(browser, path);
-    const scripts = await weight('script');
-    expect(scripts, path).toBeLessThan(148); // about 135 of them are React and Next.js
+    expect(await weight('script'), `scripts of ${path}`).toBeLessThan(148); // about 135 of them are React and Next.js
+    expect(await weight('stylesheet'), `styles of ${path}`).toBeLessThan(21); // without those of the dashboard
     await page.context().close();
   }
 });

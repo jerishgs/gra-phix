@@ -1,0 +1,7 @@
+/* The classes used in the dashboard, on top of globals.css. This file is complete: it also has those
+   of the website, which the preview shows. With only the missing ones, a class from here could win
+   over one from globals.css that is meant for larger screens, because the later rule wins. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "../theme.css";
+@import "tailwindcss/utilities.css" layer(utilities) source("../..");
