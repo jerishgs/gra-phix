@@ -10,7 +10,7 @@ const between = ({ from, to }: Shift, at: number) => from + ((to - from) * at) /
 
 // Whole percentages that still add up to 100: what rounding down has cut off goes to the shares
 // that lost most by it.
-export function shares(channels: Shift[], at: number): number[] {
+function shares(channels: Shift[], at: number): number[] {
   const exact = channels.map((c) => between(c, at));
   const whole = exact.map(Math.floor);
   const missing = Math.round(exact.reduce((a, b) => a + b, 0)) - whole.reduce((a, b) => a + b, 0);

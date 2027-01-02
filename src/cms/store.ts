@@ -4,7 +4,7 @@ import { findRedirect, isRecordOpen, toRecord } from '@/lib/content';
 import { check, db, many, one } from '@/lib/db';
 import { COLLECTIONS, type CollectionName, type RecordOf, type Service } from './collections';
 import { GLOBALS, PAGES, cleanDocument, cleanPage, documentProblems, pageAt, parseKey, type DocumentRef, type GlobalName, type Globals, type PageContent, type PageName } from './documents';
-import { clean, type Fields } from './fields';
+import { clean, slugify, type Fields } from './fields';
 
 /* ---------- website and preview ----------
    Visitors get "published", the admin preview gets "draft". Reads are shared within a request. */
@@ -87,7 +87,7 @@ export type EditorDocument = {
 
 const stored = async (key: string) => one<Stored>(await db().from('documents').select('draft, published, version, has_changes').eq('key', key).maybeSingle());
 
-export async function getRecord<C extends CollectionName>(collection: C, id: string): Promise<RecordOf<C> | null> {
+async function getRecord<C extends CollectionName>(collection: C, id: string): Promise<RecordOf<C> | null> {
   const row = one<Record<string, unknown>>(await db().from(collection).select('*').eq('id', id).maybeSingle());
   return row ? toRecord(collection, row) : null;
 }
@@ -204,9 +204,6 @@ export async function listRecords<C extends CollectionName>(collection: C): Prom
   const rows = many<Record<string, unknown>>(await (collection === 'services' ? query.order('sort_order') : query.order('updated_at', { ascending: false })));
   return rows.map((r) => toRecord(collection, r));
 }
-
-export const slugify = (title: string) =>
-  title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
 
 // A new record starts unpublished, with an address made from its title.
 export async function createRecord(collection: CollectionName, title: string): Promise<string> {

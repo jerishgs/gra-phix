@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Status } from './ui';
 
-export type Row = { key: string; href: string; name: string; note?: ReactNode; live: boolean; changed: boolean; extra?: ReactNode };
+type Row = { key: string; href: string; name: string; note?: ReactNode; live: boolean; changed: boolean; extra?: ReactNode };
 
 // A list of things that open in the editor, with what visitors can see of each.
 export default function Listing({ rows }: { rows: Row[] }) {

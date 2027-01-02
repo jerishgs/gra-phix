@@ -1,8 +1,8 @@
-export type EnquiryInput = { name: string; email: string; phone: string; company: string; website: string; service: string; budget: string; message: string };
+type EnquiryInput = { name: string; email: string; phone: string; company: string; website: string; service: string; budget: string; message: string };
 
-export type ValidationResult = { ok: true; data: EnquiryInput } | { ok: false; errors: Partial<Record<keyof EnquiryInput, string>> };
+type ValidationResult = { ok: true; data: EnquiryInput } | { ok: false; errors: Partial<Record<keyof EnquiryInput, string>> };
 
-export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // Accepts +country code and 8–20 characters of digits, spaces, dashes and brackets.
 const PHONE = /^\+?[0-9][0-9 ()-]{6,18}[0-9]$/;
 const WEBSITE = /^(https?:\/\/)?[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i;

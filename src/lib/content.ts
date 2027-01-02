@@ -71,7 +71,7 @@ export async function isRecordOpen(path: string): Promise<boolean | null> {
 /* ---------- enquiries ---------- */
 export const ENQUIRY_STATUSES = ['new', 'contacted', 'in_progress', 'completed', 'archived'] as const;
 
-export type Enquiry = {
+type Enquiry = {
   id: string; name: string; email: string; phone: string; company: string; website: string; service: string; budget: string; message: string;
   status: string; internal_notes: string; created_at: string;
 };

@@ -1,4 +1,4 @@
-import { isMediaPath, safeHref } from './fields.ts';
+import { isMediaPath, safeHref, slugify } from './fields.ts';
 
 // Rich text is a small Markdown subset: ## and ### headings, paragraphs, **bold**, *italic*,
 // [links](/address), - and 1. lists, > quotes, --- rules and ![images](media:...). It is parsed
@@ -6,7 +6,7 @@ import { isMediaPath, safeHref } from './fields.ts';
 // Underscores are never formatting, because the brand name ends in one.
 
 export type Inline = string | { type: 'strong'; children: Inline[] } | { type: 'em'; children: Inline[] } | { type: 'link'; href: string; children: Inline[] } | { type: 'br' };
-export type Node =
+type Node =
   | { type: 'heading'; level: 2 | 3; id: string; children: Inline[] }
   | { type: 'paragraph' | 'quote'; children: Inline[] }
   | { type: 'list'; ordered: boolean; items: Inline[][] }
@@ -38,8 +38,6 @@ export function parseInline(text: string): Inline[] {
 const withBreaks = (lines: string[]): Inline[] => lines.flatMap((line, i) => (i ? [{ type: 'br' } as const, ...parseInline(line)] : parseInline(line)));
 
 export const plainText = (nodes: Inline[]): string => nodes.map((n) => (typeof n === 'string' ? n : n.type === 'br' ? ' ' : plainText(n.children))).join('');
-
-const slugify = (text: string) => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'section';
 
 const HEADING = /^(#{2,3})\s+(.+)$/;
 const BULLET = /^[-*]\s+(.+)$/;
@@ -74,7 +72,7 @@ export function parseMarkdown(source: string): Node[] {
     if (!line) i++;
     else if (heading) {
       const children = parseInline(heading[2]);
-      const base = slugify(plainText(children));
+      const base = slugify(plainText(children), 60) || 'section';
       let id = base;
       for (let n = 2; ids.has(id); n++) id = `${base}-${n}`;
       ids.add(id);

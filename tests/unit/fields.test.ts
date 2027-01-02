@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clean, problems, safeHref, type Fields } from '../../src/cms/fields.ts';
+import { clean, problems, safeHref, type Fields, SLUG, slugify } from '../../src/cms/fields.ts';
 
 const MEDIA = { id: '0b8f7a52-3c1d-4e6f-9a0b-1c2d3e4f5a6b', path: '2026/0b8f7a52-3c1d-4e6f-9a0b-1c2d3e4f5a6b.webp', alt: 'A poster', width: 1200, height: 800 };
 
@@ -64,4 +64,12 @@ test('problems: required fields, half-filled buttons, slugs and dates', () => {
   assert.deepEqual(paths({ title: 'Ok' }), []);
   assert.deepEqual(paths({}), ['title']);
   assert.deepEqual(paths({ title: 'Ok', slug: 'a b', date: '2026-13-45', button: { label: 'Go', href: '' }, items: [{ name: 'x' }, {}] }), ['slug', 'date', 'button', 'items.1.name']);
+});
+
+test('a title becomes a part of an address', () => {
+  assert.equal(slugify('Crème brûlée & more'), 'creme-brulee-more');
+  assert.equal(slugify('  GRAPHIX_ – what’s new?  '), 'graphix-what-s-new');
+  assert.equal(slugify('one two three', 8), 'one-two');
+  assert.equal(slugify('!?'), '');
+  assert.match(slugify('Ideas '.repeat(40)), SLUG);
 });

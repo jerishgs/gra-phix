@@ -6,12 +6,12 @@ import { cache } from 'react';
 import { check, db, one } from './db';
 import { hashPassword, verifyPassword } from './password';
 
-export const SESSION_COOKIE = 'gx_session';
+const SESSION_COOKIE = 'gx_session';
 const SESSION_DAYS = 7;
 const MAX_FAILED = 5;
 const LOCK_MINUTES = 15;
 
-export type Admin = { id: string; email: string; name: string; mustChangePassword: boolean };
+type Admin = { id: string; email: string; name: string; mustChangePassword: boolean };
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 

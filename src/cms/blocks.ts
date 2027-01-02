@@ -357,7 +357,7 @@ export type Block<T extends BlockType = BlockType> = { [K in T]: BlockOfType<K> 
 export const MAX_BLOCKS = 40;
 const BLOCK_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-export const isBlockType = (type: unknown): type is BlockType => typeof type === 'string' && Object.hasOwn(BLOCKS, type);
+const isBlockType = (type: unknown): type is BlockType => typeof type === 'string' && Object.hasOwn(BLOCKS, type);
 
 export function newBlock(type: BlockType, id: string): Block {
   const def = BLOCKS[type];

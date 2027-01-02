@@ -42,6 +42,7 @@ export type ValueOf<F> = F extends { kind: 'toggle' }
 export type Values<F> = { -readonly [K in keyof F]: ValueOf<F[K]> };
 
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const slugify = (text: string, max = 80) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, max).replace(/^-|-$/g, '');
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export const UPLOAD_PATH = /^\d{4}\/[0-9a-f-]{36}\.(jpg|png|webp|avif|gif|svg|mp4|webm)$/;
 export const isMediaPath = (path: string) => UPLOAD_PATH.test(path) || isArtwork(path);
