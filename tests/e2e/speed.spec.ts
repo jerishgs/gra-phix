@@ -8,11 +8,13 @@ const PAGES = ['/', '/services', '/services/branding', '/portfolio', '/insights'
 // Everything a first visitor of a page loads.
 async function visit(browser: Browser, path: string, options: BrowserContextOptions = {}) {
   const page = await (await browser.newContext(options)).newPage();
+  const asked: string[] = [];
+  page.on('request', (r) => asked.push(r.url()));
   const files: Request[] = [];
   page.on('requestfinished', (r) => files.push(r));
   await page.goto(`http://localhost:3200${path}`, { waitUntil: 'load' });
   const weight = async (type: string) => (await Promise.all(files.filter((r) => r.resourceType() === type).map((r) => r.sizes()))).reduce((sum, s) => sum + s.responseBodySize / 1024, 0);
-  return { page, weight };
+  return { page, asked, weight };
 }
 
 test('the scripts and styles of every page stay small', async ({ browser }) => {
@@ -55,14 +57,20 @@ test('pictures arrive in about the size they are shown in', async ({ browser }) 
   }
 });
 
-test('phones get a smaller video, also after they were turned', async ({ browser }) => {
-  const { page } = await visit(browser, '/', { viewport: { width: 390, height: 664 } });
-  const videos: string[] = [];
-  page.on('request', (r) => r.url().endsWith('.mp4') && videos.push(r.url()));
+test('phones get a smaller video wherever it shows the same as the wide one', async ({ browser }) => {
+  const { page, asked } = await visit(browser, '/about', { viewport: { width: 390, height: 664 } });
   const video = page.locator('#hero video');
   const playing = () => video.evaluate((v: HTMLVideoElement) => `${v.currentSrc.split('/').at(-1)} ${v.paused ? 'paused' : 'plays'}`);
+  for (const open of [() => page.locator('header a[href="/"]').first().click(), () => page.reload()]) {
+    await open();
+    await expect.poll(playing).toBe('hero-phone.mp4 plays');
+    expect(asked.filter((url) => url.endsWith('/hero.mp4'))).toEqual([]);
+  }
+  // A lower section, as on a white ground, and a screen that is turned show more of the sides.
+  const lower = await page.addStyleTag({ content: '#hero .backdrop { height: 18rem }' });
+  await expect.poll(playing).toBe('hero.mp4 plays');
+  await lower.evaluate((style) => (style as HTMLStyleElement).remove());
   await expect.poll(playing).toBe('hero-phone.mp4 plays');
-  expect(videos.filter((v) => v.endsWith('/hero.mp4'))).toEqual([]);
   await page.setViewportSize({ width: 844, height: 390 });
   await expect.poll(playing).toBe('hero.mp4 plays');
   await page.context().close();

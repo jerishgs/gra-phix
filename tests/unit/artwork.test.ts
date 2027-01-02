@@ -20,12 +20,13 @@ function sizeOf(data: Buffer, path: string): { width: number; height: number } {
 }
 
 test('the artwork list matches the files in public/art', () => {
-  assert.deepEqual(readdirSync(file('art')).map((f) => `art/${f}`).sort(), [...ARTWORK.map((a) => a.path), ...PHONE_CUTS.map((c) => c.cut)].sort());
+  assert.deepEqual(readdirSync(file('art')).map((f) => `art/${f}`).sort(), [...ARTWORK.map((a) => a.path), ...PHONE_CUTS.map((c) => c.path)].sort());
   for (const a of ARTWORK) {
     const data = readFileSync(file(a.path));
     assert.deepEqual({ ...sizeOf(data, a.path), size: data.length }, { width: a.width, height: a.height, size: a.size }, a.path);
     assert.equal(a.kind, a.path.endsWith('.mp4') ? 'video' : 'image');
   }
+  for (const { path, width, height } of PHONE_CUTS) assert.deepEqual(sizeOf(readFileSync(file(path)), path), { width, height }, path);
   assert.equal(new Set(ARTWORK.map((a) => a.id)).size, ARTWORK.length);
 });
 
@@ -36,7 +37,7 @@ test('artwork can be used wherever an uploaded file can', () => {
 });
 
 test('a video has a smaller cut for phones only where it shows the same part as the picture', () => {
-  assert.equal(phoneCut('art/hero.mp4', 'right-center'), 'art/hero-phone.mp4');
+  assert.equal(phoneCut('art/hero.mp4', 'right-center')?.path, 'art/hero-phone.mp4');
   assert.equal(phoneCut('art/hero.mp4', 'center'), undefined);
   assert.equal(phoneCut('2026/upload.mp4', 'right-center'), undefined);
 });
