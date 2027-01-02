@@ -47,16 +47,19 @@ Everything a visitor can read or see is edited in the dashboard at `/admin`.
 
 - `src/cms` describes every editable thing once: `fields.ts` (kinds of field), `blocks.ts` (section types), `documents.ts` (pages and site settings) and `collections.ts` (services, projects, articles). The dashboard's forms, the checks before publishing and the TypeScript types all come from it.
 - To add a section type, describe its fields and give it a place in `BLOCK_GROUPS` in `src/cms/blocks.ts`, and give it a component in `src/cms/render/index.tsx`. `tests/e2e/extremes.spec.ts` then tests it with its shortest and its longest content without being changed, on the website and in the editor.
-- Styles used on every page are in `src/app/globals.css`, those of single sections and pages in `src/app/scenes.css`.
+- Styles used on every page are in `src/app/globals.css`, those of single sections and pages in `src/app/scenes.css`, and the colours and sizes they share in `src/app/theme.css`. What only the dashboard needs is in `src/app/admin/admin.css`, so that visitors do not load it.
 - A headline gets smaller until its widest word fits on its line (`--fit` in `globals.css`). Columns that hold headlines say how wide that line is (`--line`).
 - Drafts and published pages are rows in the `documents` table. Rich text is a small set of Markdown, turned into React elements and never into raw HTML.
 - Public pages are built on the first visit and served from the cache until something is published, or for an hour. If the database is down, pages that are already cached stay online.
 - Publishing refreshes all pages twice, at once and five seconds later. The second time catches a page that was being built with the old content.
 - Files go straight from the browser to Supabase Storage, through a link the server signs.
 - The artwork is part of the code: the files are in `public/art` and listed in `src/cms/artwork.ts`.
+- **A changed file in `public/art` or `public/logo` needs a new name.** Browsers keep these files for a week, and the server keeps resized pictures for 31 days (`next.config.mjs`). Uploads get a new name by themselves.
+- Phones play `hero-phone.mp4`, a smaller cut of the homepage video. `PHONE_CUTS` in `src/cms/artwork.ts` says which video and which part of it the cut belongs to. With any other video, phones play the same file as everyone.
+- Pictures are shown with `src/components/Img.tsx`, which needs no script in the browser. `sizes` has to say how wide a picture really is; `tests/e2e/speed.spec.ts` measures it.
 - Movement is in `src/components/Motion.tsx` (what starts when a section is reached) and in the two style files (what follows the scroll position, and the change from page to page). Without it, every section shows its finished state.
 - Two pictures in the browser and phone illustration show the Services page of this website (`site-wide.jpg`, `site-phone.jpg`). Take them again when that page changes visibly.
-- `src/components/Loader.tsx` is the loading screen. Its script runs before the page is painted, so it must not use anything from outside its own function.
+- `src/components/Loader.tsx` is the loading screen. It waits for the text, the typeface and the picture at the top, not for the scripts. Its own script runs before the page is painted, so it must not use anything from outside its own function.
 
 ## Setup
 
@@ -85,6 +88,8 @@ npm run test:e2e                  # builds the site and tests it in a browser
 ```
 
 The browser tests create, change and delete content. They refuse to run unless `SUPABASE_URL` points to this computer.
+
+`tests/e2e/speed.spec.ts` keeps the website fast: it fails when the scripts or styles of a page grow beyond a limit, or when a picture is loaded much larger or smaller than it is shown.
 
 ## Administrators
 
@@ -132,7 +137,7 @@ Messages are saved in the database; no email is sent. If a message cannot be sav
 
 ## Deployment
 
-Vercel deploys every push to `main` to https://gra-phix.in. Other branches get a preview address, which needs its own database before it can show any content.
+Vercel deploys every push to `main` to https://gra-phix.in. Other branches get a preview address, which needs its own database before it can show any content. `vercel.json` runs the server code in Mumbai (`bom1`), next to the database; if the database ever moves, this has to move with it.
 
 When a version comes with new migration files:
 

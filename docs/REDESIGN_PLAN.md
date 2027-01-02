@@ -55,7 +55,7 @@ Still open:
 | C | Page-block CMS: storage for pages, blocks, media, stats, clients, settings; admin editor for block order, fields, visibility, draft and publish; live preview at desktop, tablet and mobile widths | Edits in the dashboard appear on the preview | Done |
 | D | Homepage built from blocks; header with mega-menu; full-screen mobile menu; preloader tied to real load state | Homepage passes Lighthouse and the responsive matrix | Done |
 | E | Inner pages: About, Services and six service pages, Portfolio and project details, Insights and articles, Contact, Privacy, Terms | All routes return 200 with unique metadata | Done. Privacy and Terms are prepared and wait for their texts |
-| F | Performance: remove unused code, optimise images and fonts, server components by default, client components only where interactive | Lighthouse performance target on the homepage and services page |  |
+| F | Performance: remove unused code, optimise images and fonts, server components by default, client components only where interactive | Lighthouse performance target on the homepage and services page | Done. Region and caching can only be checked on the real hosting, in phase H |
 | G | Testing: Playwright end-to-end suite for every route, CTA, form, admin CRUD, draft/publish, SEO files; responsive matrix (320 to 1920 px); console and hydration errors checked | Suite green | Test suite started in phase C |
 | H | Production release with rollback plan (previous deployment kept, database changes additive, backup of content taken first) | Verified on gra-phix.in |  |
 
@@ -69,7 +69,7 @@ Still open:
 
 ## 5. Carried over to later phases
 
-- **F:** about 28 KB of script are loaded but not used, 14 KB are written for older browsers, and the styles hold up the first painting. Every public page also carries the text of the 404 page in its data. Vercel runs the server code in the US while the database is in Mumbai; moving the code to Mumbai should make uncached pages faster.
+- **H:** some things show only on the real hosting: the first visit to a page that is not in the cache, slow phones, and how long browsers keep the files there.
 
 ## 6. Release (phase H)
 
@@ -77,6 +77,10 @@ Still open:
 2. Compare the live services with `supabase/migrations/0003_starting_content.sql`. Nothing that exists is overwritten: names, summaries and articles stay as they are on the live site. The text of the new service pages comes from this file, though, so a change made to a service's introduction or lists since the redesign began has to be copied over.
 3. Run migrations 0002 and 0003 on the live database, before the new code is deployed. The live version was tested against the migrated database and keeps working.
 4. Merge `redesign/v2` into `main`, which deploys it.
-5. Check gra-phix.in.
+5. Check gra-phix.in:
+   - Open every page once. The first visit builds the page and prepares its pictures, so that visitors do not wait for it.
+   - The server code runs in Mumbai: in the header `x-vercel-id` of a page that is not in the cache, `bom1` comes second.
+   - Browsers may keep the files: `cache-control` of `/art/hero.mp4` says 604800 seconds. Look at a resized picture as well, where Vercel has rules of its own.
+   - After a few days, look at the number of resized pictures on Vercel's usage page. Its free plan has a monthly limit.
 
 To go back, roll back to the previous deployment in Vercel. The database stays as it is.
