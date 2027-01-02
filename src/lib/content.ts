@@ -47,6 +47,8 @@ export const listed = cache(async <C extends CollectionName>(collection: C, draf
 
 // One record by its address. Visitors only get published ones; the admin preview gets any.
 export const findRecord = cache(async <C extends CollectionName>(collection: C, slug: string, draft: boolean): Promise<RecordOf<C> | null> => {
+  // Except for the text of an article, a page needs the whole list anyway.
+  if (!draft && collection !== 'posts') return ((await listed(collection, false)).find((r) => r.slug === slug) as RecordOf<C> | undefined) ?? null;
   const row = one<Row>(await db().from(collection).select('*').eq('slug', slug).maybeSingle());
   if (!row) return null;
   if (draft) return toRecord(collection, (await withDraft(collection, [row]))[0]);
@@ -63,7 +65,7 @@ const COLLECTION_NAMES = Object.keys(COLLECTIONS) as CollectionName[];
 // Whether visitors can open an address below /services, /portfolio or /insights. Null for any other address.
 export async function isRecordOpen(path: string): Promise<boolean | null> {
   const collection = COLLECTION_NAMES.find((c) => path.startsWith(`${COLLECTIONS[c].path}/`));
-  return collection ? Boolean(await findRecord(collection, path.slice(COLLECTIONS[collection].path.length + 1), false)) : null;
+  return collection ? (await listed(collection, false)).some((r) => `${COLLECTIONS[collection].path}/${r.slug}` === path) : null;
 }
 
 /* ---------- enquiries ---------- */

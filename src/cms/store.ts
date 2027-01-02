@@ -10,15 +10,24 @@ import { clean, type Fields } from './fields';
    Visitors get "published", the admin preview gets "draft". Reads are shared within a request. */
 const column = (draft: boolean) => (draft ? 'content:draft' : 'content:published');
 
+type Row = { key: string; content: unknown };
+
+// What every page needs: the site settings, and the text of the 404 page, because Next.js sends
+// that along with each page.
+const NOT_FOUND = 'page/not-found';
+const shared = cache(async (draft: boolean) => {
+  const rows = many<Row>(await db().from('documents').select(`key, ${column(draft)}`).or(`key.like.global/%,key.eq.${NOT_FOUND}`));
+  return new Map(rows.map((r) => [r.key, r.content]));
+});
+
 export const getGlobals = cache(async (draft: boolean): Promise<Globals> => {
-  const rows = many<{ key: string; content: unknown }>(await db().from('documents').select(`key, ${column(draft)}`).like('key', 'global/%'));
-  const stored = new Map(rows.map((r) => [r.key, r.content]));
+  const stored = await shared(draft);
   return Object.fromEntries((Object.keys(GLOBALS) as GlobalName[]).map((name) => [name, clean(GLOBALS[name].fields as Fields, stored.get(`global/${name}`))])) as Globals;
 });
 
 const readPage = cache(async (key: string, draft: boolean): Promise<PageContent | null> => {
-  const row = one<{ content: unknown }>(await db().from('documents').select(column(draft)).eq('key', key).maybeSingle());
-  return row?.content ? cleanPage(row.content) : null;
+  const content = key === NOT_FOUND ? (await shared(draft)).get(key) : one<Row>(await db().from('documents').select(column(draft)).eq('key', key).maybeSingle())?.content;
+  return content ? cleanPage(content) : null;
 });
 
 export const getPage = (name: PageName, draft: boolean) => readPage(`page/${name}`, draft);
@@ -34,6 +43,16 @@ const starterPage = (s: Service): PageContent =>
   });
 
 export const getServicePage = async (s: Service, draft: boolean): Promise<PageContent> => (await readPage(`service-page/${s.id}`, draft)) ?? starterPage(s);
+
+// The same for a list of them, with one request.
+export async function getServicePages(services: Service[], draft: boolean): Promise<PageContent[]> {
+  const rows = many<Row>(await db().from('documents').select(`key, ${column(draft)}`).in('key', services.map((s) => `service-page/${s.id}`)));
+  const stored = new Map(rows.map((r) => [r.key, r.content]));
+  return services.map((s) => {
+    const content = stored.get(`service-page/${s.id}`);
+    return content ? cleanPage(content) : starterPage(s);
+  });
+}
 
 // Published pages and when that last happened. Used to leave out links to pages that are not
 // published yet, and for the sitemap.

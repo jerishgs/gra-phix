@@ -6,7 +6,7 @@ import { listed, type PostSummary } from '@/lib/content';
 import type { Project, Service } from '../collections';
 import { isShown, type Block } from '../blocks';
 import type { Globals } from '../documents';
-import { getServicePage } from '../store';
+import { getServicePages } from '../store';
 import type { BlockProps, Context } from './content';
 import { Backdrop, Frame, Heading, Intro, Picture, RichText, Section, below, formatDate, headlineSize, number, type Level } from './parts';
 
@@ -89,7 +89,7 @@ function ServiceList({ services, level }: { services: Service[]; level: Level })
 // picture is turned round, so the text changes sides.
 async function ServicePanels({ services, level, ctx }: { services: Service[]; level: Level; ctx: Context }) {
   const { labels } = ctx.globals;
-  const pages = await Promise.all(services.map((s) => getServicePage(s, ctx.draft)));
+  const pages = await getServicePages(services, ctx.draft);
   return (
     <ul className="scenes">
       {services.map((s, i) => {

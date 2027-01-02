@@ -20,6 +20,9 @@ import { Backdrop, Breadcrumb, Contents, Frame, Heading, Picture, RichText, belo
 // Every public page, used both by the website (draft = false) and by the admin preview
 // (draft = true), so the preview cannot differ from the site.
 
+// A project or an article ends like the page that lists it, so this is also edited there.
+const CLOSING = { project: 'portfolio', article: 'insights' } as const;
+
 const place = (globals: Globals, page: PageName) => ({ name: placeName(globals, PAGES[page]), path: PAGES[page].path });
 
 // A missing address may belong to a record whose address was changed.
@@ -72,8 +75,7 @@ export async function serviceMeta(slug: string): Promise<Metadata> {
 
 /* ---------- projects ---------- */
 export async function ProjectView({ slug, draft }: { slug: string; draft: boolean }) {
-  const project = await load('projects', slug, draft);
-  const [projects, globals] = await Promise.all([listed('projects', draft), getGlobals(draft)]);
+  const [project, projects, globals] = await Promise.all([load('projects', slug, draft), listed('projects', draft), getGlobals(draft), getPage(CLOSING.project, draft)]);
   const { labels } = globals;
   const facts = [
     [labels.client, project.client],
@@ -149,7 +151,7 @@ export async function ProjectView({ slug, draft }: { slug: string; draft: boolea
         )}
       </article>
       <RelatedProjects project={project} projects={projects} labels={labels} />
-      <ClosingCall of="portfolio" ctx={{ draft, globals }} />
+      <ClosingCall of={CLOSING.project} ctx={{ draft, globals }} />
     </PageChange>
   );
 }
@@ -161,8 +163,7 @@ export async function projectMeta(slug: string): Promise<Metadata> {
 
 /* ---------- articles ---------- */
 export async function ArticleView({ slug, draft }: { slug: string; draft: boolean }) {
-  const post = await load('posts', slug, draft);
-  const [posts, globals] = await Promise.all([listed('posts', draft), getGlobals(draft)]);
+  const [post, posts, globals] = await Promise.all([load('posts', slug, draft), listed('posts', draft), getGlobals(draft), getPage(CLOSING.article, draft)]);
   const { labels } = globals;
   const path = `/insights/${post.slug}`;
   return (
@@ -195,7 +196,7 @@ export async function ArticleView({ slug, draft }: { slug: string; draft: boolea
         </div>
       </article>
       <RelatedArticles post={post} posts={posts} labels={labels} />
-      <ClosingCall of="insights" ctx={{ draft, globals }} />
+      <ClosingCall of={CLOSING.article} ctx={{ draft, globals }} />
     </PageChange>
   );
 }
@@ -240,7 +241,6 @@ function inRows(images: ImageValue[]): ImageValue[][] {
   return rows;
 }
 
-// A project or an article ends like the page that lists it, so this is also edited there.
 async function ClosingCall({ of, ctx }: { of: PageName; ctx: Context }) {
   const page = await getPage(of, ctx.draft);
   const block = page?.blocks.findLast((b): b is Block<'cta'> => b.type === 'cta' && isShown(b));

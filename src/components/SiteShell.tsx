@@ -4,7 +4,7 @@ import { contactDetails, whatsappUrl } from '@/cms/contact-details';
 import type { LinkValue } from '@/cms/fields';
 import { isFilled } from '@/cms/render/parts';
 import { PAGES } from '@/cms/documents';
-import { getGlobals, isReachable } from '@/cms/store';
+import { getGlobals, isReachable, publishedPages } from '@/cms/store';
 import { listed } from '@/lib/content';
 import { mediaUrl } from '@/lib/media-url';
 import Loader from './Loader';
@@ -15,7 +15,7 @@ import SmartLink from './SmartLink';
 
 // Header, footer and WhatsApp button around every public page, from the site settings.
 export default async function SiteShell({ draft, loader = true, children }: { draft: boolean; loader?: boolean; children: ReactNode }) {
-  const [globals, services] = await Promise.all([getGlobals(draft), listed('services', draft)]);
+  const [globals, services] = await Promise.all([getGlobals(draft), listed('services', draft), publishedPages()]); // the last one is for isReachable
   const { header, footer, contact, seo } = globals;
 
   // A link to something of our own that is not on the website is left out until it is.
