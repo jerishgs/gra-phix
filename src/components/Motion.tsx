@@ -220,13 +220,13 @@ export default function Motion() {
       entrances(signal);
       pin(signal);
       pointer(signal);
-      // The loading screen opens onto the first headline.
+      // The loading screen opens onto the first headline. On a slow line it has done so before this
+      // script is there, and then the headline simply stands.
       window.addEventListener('opening', () => {
         const headline = document.querySelector<HTMLElement>(`main .section [data-animate="reveal"] ${HEADLINES}`);
         if (headline && isPlain(headline) && headline.getBoundingClientRect().top < window.innerHeight) rise(headline);
       }, { signal });
     }
-    window.dispatchEvent(new Event('ready')); // for the loading screen
     return () => ending.abort();
   }, [path]);
 

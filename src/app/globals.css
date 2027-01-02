@@ -1356,9 +1356,6 @@
   initial-value: 0;
 }
 @layer components {
-  :root[data-loading] {
-    transition: --loaded 350ms ease-out;
-  }
   .loader {
     --width: min(56vw, 20rem);
     position: fixed;
@@ -1367,6 +1364,7 @@
     display: none;
     overflow: clip;
     color: #fff;
+    transition: --loaded 300ms ease-out;
   }
   :root[data-loading] .loader {
     display: block;
@@ -1381,7 +1379,7 @@
     position: absolute;
     inset: 0 0 50%;
     background: var(--color-ink);
-    transition: translate 750ms 300ms var(--ease-in-out);
+    transition: translate 700ms 200ms var(--ease-in-out);
   }
   .loader::after {
     inset: 50% 0 0;
@@ -1394,12 +1392,12 @@
   }
   .loader-logo {
     bottom: calc(50% + 2.25rem);
-    animation: appear 500ms ease-out;
+    animation: appear 300ms ease-out;
   }
   .loader-line {
     top: calc(50% - 1.5px);
     height: 3px;
-    transition: left 450ms var(--ease-in-out), width 450ms var(--ease-in-out), opacity 300ms 700ms;
+    transition: left 450ms var(--ease-in-out), width 450ms var(--ease-in-out), opacity 300ms 600ms;
   }
   .loader-line::before {
     content: "";

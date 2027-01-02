@@ -1,5 +1,5 @@
-import Image from 'next/image';
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
+import Img from '@/components/Img';
 import LoopVideo from '@/components/LoopVideo';
 import SmartLink from '@/components/SmartLink';
 import { mediaUrl } from '@/lib/media-url';
@@ -57,7 +57,7 @@ export function Section({ block, children, backdrop, flush }: { block: Pick<Bloc
 // "first" is for the picture at the top of a page, which is fetched before anything else. Where a
 // very tall picture is cropped, such as one of a whole web page, its top is shown (scenes.css).
 export function Picture({ image, sizes, className, first }: { image: ImageValue; sizes: string; className?: string; first?: boolean }) {
-  return <Image src={mediaUrl(image.path)} alt={image.alt} width={image.width} height={image.height} sizes={sizes} className={className} loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : undefined} data-tall={proportion(image) < TALLEST || undefined} />;
+  return <Img src={mediaUrl(image.path)} alt={image.alt} width={image.width} height={image.height} sizes={sizes} className={className} loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : undefined} data-tall={proportion(image) < TALLEST || undefined} />;
 }
 
 const TALLEST = 0.5;

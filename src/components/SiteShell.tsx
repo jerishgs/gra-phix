@@ -1,3 +1,4 @@
+import { getImageProps } from 'next/image';
 import type { ReactNode } from 'react';
 import { contactDetails, whatsappUrl } from '@/cms/contact-details';
 import type { LinkValue } from '@/cms/fields';
@@ -32,7 +33,7 @@ export default async function SiteShell({ draft, loader = true, children }: { dr
     link: menuLink ?? null,
     services: services.map(({ title, summary, slug, image }) => ({
       title, summary, href: `${PAGES.services.path}/${slug}`,
-      image: header.menu.images && image ? { src: mediaUrl(image.path), width: image.width, height: image.height } : null,
+      image: header.menu.images && image ? getImageProps({ src: mediaUrl(image.path), alt: '', width: image.width, height: image.height, sizes: '24rem' }).props : null,
     })),
   } : null;
   const details = contactDetails(contact).flatMap((d) => d.links);
@@ -76,7 +77,7 @@ export default async function SiteShell({ draft, loader = true, children }: { dr
               </nav>
             ))}
           </div>
-          <Logo tone="light" image={header.logoLight} name={seo.siteName} className="mt-16 h-auto w-full lg:mt-28" />
+          <Logo tone="light" image={header.logoLight} name={seo.siteName} sizes="100vw" className="mt-16 h-auto w-full lg:mt-28" />
           <div className="mt-10 flex flex-wrap justify-between gap-x-10 gap-y-4 border-t border-rule pt-7 text-sm text-soft">
             <p>{footer.copyright.replaceAll('{year}', String(new Date().getFullYear()))}</p>
             <ul className="flex flex-wrap gap-x-8 gap-y-2">

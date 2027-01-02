@@ -3,13 +3,12 @@ import InlineScript from './InlineScript';
 import Logo from './Logo';
 
 // Runs in the visitor's browser before the first paint, so it is plain JavaScript in one piece.
-// The line stands for four real steps: the page has arrived, the typeface, the picture at the
-// top, and the page answers to clicks (the "ready" event comes from Motion.tsx). At the end the
-// line opens into the page. Nothing below the first section is waited for, and after four
-// seconds the page is shown whatever is still missing.
+// The line stands for three real steps: the page has arrived, the typeface, and the picture at
+// the top. At the end the line opens into the page. Nothing else is waited for, neither what is
+// further down nor the scripts, and after four seconds the page is shown whatever is missing.
 function follow(once: boolean) {
   const page = document.documentElement;
-  const STEPS = 4;
+  const STEPS = 3;
   const SHORTEST = 600; // ms: anything less would only be a flash
   const LONGEST = 4000;
   try {
@@ -19,29 +18,32 @@ function follow(once: boolean) {
     if (once) return;
   }
   const start = performance.now();
+  // Only the loading screen gets the value. On the document, every element would inherit it and be
+  // calculated anew with every frame.
+  const loader = () => document.querySelector<HTMLElement>('.loader');
+  const show = (part: number) => loader()?.style.setProperty('--loaded', String(part));
   let done = 0;
   let over = false;
   const end = () => {
     if (over) return;
     over = true;
-    page.style.setProperty('--loaded', '1');
+    show(1);
     setTimeout(() => {
       page.dataset.loading = 'done';
       window.dispatchEvent(new Event('opening'));
       setTimeout(() => {
         delete page.dataset.loading;
-        page.removeAttribute('style');
-      }, 1200);
-    }, Math.max(300, SHORTEST - (performance.now() - start)));
+        loader()?.removeAttribute('style');
+      }, 1000);
+    }, Math.max(250, SHORTEST - (performance.now() - start)));
   };
   const step = () => {
     done += 1;
-    if (!over) page.style.setProperty('--loaded', String(done / STEPS));
     if (done === STEPS) end();
+    else if (!over) show(done / STEPS);
   };
   page.dataset.loading = 'on';
   setTimeout(end, LONGEST);
-  window.addEventListener('ready', step, { once: true });
   document.addEventListener('DOMContentLoaded', () => {
     step();
     const family = getComputedStyle(document.body).fontFamily;
@@ -57,7 +59,7 @@ export default function Loader({ settings: { show, text, percent }, logo }: { se
   return (
     <>
       <InlineScript code={`(${follow})(${show === 'first'})`} />
-      <div aria-hidden className="loader">
+      <div aria-hidden className="loader" suppressHydrationWarning>
         <Logo tone="light" image={logo} name="" className="loader-logo" />
         <span className="loader-line"><span className="marker" /></span>
         <p className="loader-text">{text}{percent && <span className="loader-percent" />}</p>

@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import type { LinkValue } from '@/cms/fields';
@@ -11,12 +10,17 @@ export type ServicesMenu = {
   title: string;
   text: string;
   link: LinkValue | null;
-  services: { title: string; summary: string; href: string; image: { src: string; width: number; height: number } | null }[];
+  services: { title: string; summary: string; href: string; image: ComponentProps<'img'> | null }[];
 };
 type Props = { links: LinkValue[]; button?: LinkValue; menu: ServicesMenu | null; logo: ReactNode; phoneLogo: ReactNode; contact: LinkValue[] };
 
 const DARK = ['black', 'charcoal', 'red'];
 const MENU_NAME = 'Services menu';
+// The browser itself opens and closes the phone menu, so that it works before this script is there.
+// Browsers that cannot do so yet are helped by the click handlers.
+const PHONE_MENU = 'phone-menu';
+const OPENS = { commandfor: PHONE_MENU, command: 'show-modal' };
+const CLOSES = { commandfor: PHONE_MENU, command: 'close' };
 
 const usePath = () => usePathname().replace(/^\/admin\/preview/, '') || '/';
 const isCurrent = (href: string, path: string) => (href === path ? 'page' : href !== '/' && path.startsWith(`${href}/`) ? true : undefined);
@@ -84,7 +88,7 @@ export default function SiteHeader({ links, button, menu, logo, phoneLogo, conta
               {button && <li className="ml-2"><SmartLink href={button.href} className="btn min-h-0 px-6 py-3">{button.label}</SmartLink></li>}
             </ul>
           </nav>
-          <button type="button" aria-label="Menu" aria-haspopup="dialog" onClick={() => phoneMenu.current?.showModal()} className="menu-button lg:hidden"><span /><span /></button>
+          <button type="button" aria-label="Menu" aria-haspopup="dialog" {...OPENS} onClick={() => phoneMenu.current?.showModal()} className="menu-button lg:hidden"><span /><span /></button>
         </div>
         <span aria-hidden className="read-so-far" />
       </header>
@@ -167,7 +171,7 @@ function ServicesItem({ link, menu, path, open, setOpen }: { link: LinkValue; me
             ))}
           </ul>
           <div aria-hidden className="relative col-span-3 aspect-square overflow-hidden max-xl:hidden">
-            {menu.services.map((s, i) => s.image && <Image key={s.href} src={s.image.src} alt="" width={s.image.width} height={s.image.height} sizes="24rem" className="wipe" data-shown={i === shown} />)}
+            {menu.services.map((s, i) => s.image && <img key={s.href} {...s.image} className="wipe" data-shown={i === shown} />)}
           </div>
         </div>
       </div>
@@ -184,7 +188,12 @@ function PhoneMenu({ ref, path, links, button, menu, contact, logo }: Omit<Props
   const [services, setServices] = useState(false);
   const close = useCallback(() => ref.current?.close(), [ref]);
 
-  useLayoutEffect(close, [path, close]);
+  // Not when this script starts: the menu may have been opened before.
+  const shownOn = useRef(path);
+  useLayoutEffect(() => {
+    if (shownOn.current !== path) close();
+    shownOn.current = path;
+  }, [path, close]);
   useEffect(() => {
     const wide = window.matchMedia('(min-width: 64rem)');
     wide.addEventListener('change', close);
@@ -198,11 +207,11 @@ function PhoneMenu({ ref, path, links, button, menu, contact, logo }: Omit<Props
   };
 
   return (
-    <dialog ref={ref} aria-label="Menu" onClick={onClick} onClose={() => setServices(false)} className="phone-menu on-dark">
+    <dialog ref={ref} id={PHONE_MENU} aria-label="Menu" onClick={onClick} onClose={() => setServices(false)} className="phone-menu on-dark">
       <div className="container-page flex min-h-full flex-col">
         <div className="sticky top-0 z-10 flex h-(--header-h) shrink-0 items-center justify-between bg-surface">
           <MenuLink href="/" className="shrink-0">{logo}</MenuLink>
-          <button type="button" aria-label="Close menu" onClick={close} className="menu-button" data-open><span /><span /></button>
+          <button type="button" aria-label="Close menu" {...CLOSES} onClick={close} className="menu-button" data-open><span /><span /></button>
         </div>
         <nav aria-label="Main" className="my-auto py-6">
           <ul>

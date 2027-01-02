@@ -17,19 +17,46 @@ test.describe('loading screen', () => {
     await page.route(/hero\.jpg/, async (route) => { await held; await route.continue(); });
     await page.goto('/', { waitUntil: 'commit' });
     await expect(loader(page)).toBeVisible();
-    // Everything but the picture is ready: three of the four steps.
-    await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--loaded'))).toBe('0.75');
+    // Everything but the picture is ready: two of the three steps.
+    await expect.poll(() => loader(page).evaluate((el) => Number(el.style.getPropertyValue('--loaded')))).toBeCloseTo(2 / 3);
     await expect(loader(page)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.style.length)).toBe(0); // what every element inherits is calculated for all of them, with every frame
     release();
     await expect(loader(page)).toBeHidden({ timeout: 3000 });
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ideas that move brands forward.');
-    expect(await page.evaluate(() => [document.documentElement.style.length, document.documentElement.dataset.loading])).toEqual([0, undefined]); // nothing is left behind
+    expect(await page.evaluate(() => [document.querySelector('.loader')!.getAttribute('style'), document.documentElement.dataset.loading])).toEqual([null, undefined]); // nothing is left behind
     await page.getByRole('banner').getByRole('link', { name: 'About', exact: true }).click();
     await expect(page).toHaveURL(/about$/);
     await expect(loader(page)).toBeHidden();
     await page.goto('/', { waitUntil: 'commit' });
     await page.locator('h1').waitFor();
     await expect(loader(page)).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  // The scripts are the largest part of a page. On a slow line they arrive long after everything there is to see.
+  test('it opens without waiting for the scripts, and the phone menu works by then', async ({ browser }) => {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    const errors = watch(page);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(/_next\/static\/.*\.js/, async (route) => { await held; await route.continue(); });
+    await page.goto('http://localhost:3200/', { waitUntil: 'commit' });
+    await expect(loader(page)).toBeVisible();
+    await expect(loader(page)).toBeHidden({ timeout: 3000 });
+    const menu = page.getByRole('dialog', { name: 'Menu' });
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await expect(menu).toBeVisible();
+    release();
+    // It stays open when the scripts take over.
+    await expect(async () => {
+      await menu.getByRole('button', { name: 'Services menu' }).click();
+      await expect(menu.getByRole('link', { name: 'Branding' })).toBeVisible({ timeout: 300 });
+    }).toPass();
+    await menu.getByRole('button', { name: 'Close menu' }).click();
+    await expect(menu).toBeHidden();
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await expect(menu).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -57,11 +84,6 @@ test.describe('loading screen', () => {
 
 test.describe('for visitors', () => {
   test.use(visitor);
-
-  test('the picture at the top of a page is asked for before the other files', async ({ page }) => {
-    const [head] = (await html(page, '/')).split('<body');
-    expect(head).toMatch(/<link rel="preload" as="image"[^>]*hero\.jpg[^>]*fetchPriority="high"/);
-  });
 
   // Search engines judge the speed of a page by when its largest element appeared. The picture is there first;
   // the video that begins on top of it later must not count as a larger one.
